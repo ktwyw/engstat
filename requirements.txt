@@ -1,0 +1,4 @@
+# For Streamlit Community Cloud (showcase/app.py). The package itself is installed from this repo.
+.
+matplotlib>=3.7
+streamlit>=1.30

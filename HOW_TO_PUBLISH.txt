@@ -1,0 +1,41 @@
+PUBLISHING engstat TO GITHUB WITH GITHUB DESKTOP
+================================================
+
+0. Decide about the solutions. If you will use the exercises for assessed work, move the solutions\
+   folder out of the project (keep it in a private repository) and delete the text
+   ' + sorted(glob.glob("solutions/*.ipynb"))' from .github\workflows\tests.yml.
+
+1. Extract the zip into C:\Users\<you>\Documents\GitHub
+   (Right-click engstat.zip -> Extract All -> CHANGE the destination to ...\Documents\GitHub).
+   CHECK: C:\Users\<you>\Documents\GitHub\engstat must contain README.md, pyproject.toml, src,
+   notebooks, solutions ... DIRECTLY - not another engstat folder inside it.
+   Do not let OneDrive sync this folder.
+
+2. GitHub Desktop: File -> Add local repository -> Choose... -> select ...\Documents\GitHub\engstat
+   -> click the blue "create a repository" link.
+   In the dialog: Name engstat; Local path ...\Documents\GitHub; README unticked;
+   Git ignore None; License None.
+   CHECK the line at the bottom: "The repository will be created at ...\Documents\GitHub\engstat"
+   (one engstat, not two). Then click Create repository.
+
+3. History tab -> click "Initial commit": it must list about 102 files (README.md, src/engstat/...,
+   notebooks/..., solutions/..., .github/workflows/tests.yml).
+   If you see only .gitattributes: STOP - the repository is in the wrong folder.
+
+4. Click "Publish repository". UNTICK "Keep this code private". Click Publish repository.
+   CHECK: no padlock next to "engstat" at the top left.
+
+5. On github.com/ktwyw/engstat: About (gear) -> description "Engineering statistics in Python:
+   validated methods, a 19-notebook course with real NIST data and worked solutions"; topics:
+   statistics, engineering, quality-control, design-of-experiments, reliability,
+   measurement-uncertainty, python, jupyter, education.
+
+6. Actions tab: wait for the first run (tests on 3 operating systems x 4 Python versions,
+   validation, notebook execution, lint). If anything is red, send a screenshot of the failing step.
+
+7. Try a notebook in Colab:
+   https://colab.research.google.com/github/ktwyw/engstat/blob/main/notebooks/05_hypothesis_tests.ipynb
+
+Later changes: edit notebooks/build_notebooks.py (or _content.py), run
+   python notebooks/build_notebooks.py
+then in GitHub Desktop: Summary -> Commit to main -> Push origin.

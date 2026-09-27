@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use engstat in your work, please cite it as below."
+title: "engstat: validated engineering statistics in Python"
+type: software
+authors:
+  - family-names: Wang
+    given-names: Yanwei
+    email: wangyanwei@gmail.com
+    orcid: "https://orcid.org/0000-0002-8488-9833"
+    website: "https://github.com/ktwyw"
+version: 0.1.0
+date-released: "2026-09-26"
+license: MIT
+repository-code: "https://github.com/ktwyw/engstat"
+keywords:
+  - engineering statistics
+  - statistical process control
+  - design of experiments
+  - reliability
+  - measurement uncertainty
+abstract: >-
+  Statistical methods for engineers - tolerance intervals, hypothesis and equivalence tests, power and
+  sample size, regression and calibration, ANOVA, design of experiments, control charts and capability,
+  gauge R&R and attribute agreement, acceptance sampling, non-normal capability, reliability with
+  censoring and measurement uncertainty - validated against NIST certified
+  values (including real measurement data), published tables and statsmodels, with a 19-notebook course,
+  real data files and worked solutions to all exercises.
