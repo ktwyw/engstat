@@ -47,9 +47,9 @@ def notebook_cells(name: str) -> list:
     header = md(
         f"{badge}\n\n"
         f"# Worked Solutions · {entry['title']}\n\n"
-        f"Self-verifying worked solutions to the three graded exercises of "
-        f"[Chapter {num}](../notebooks/{name}.ipynb). Attempt each problem independently before "
-        f"consulting the derivation, code, and quantitative `assert` checks below."
+        f"Step-by-step worked solutions to the three exercises in "
+        f"[Chapter {num}](../notebooks/{name}.ipynb). Try each problem on your own first before "
+        f"reading the plan, plain-Python calculation, and `assert` checks below."
     )
     cells = [header, setup_cell(entry["imports"])]
     if entry.get("setup"):

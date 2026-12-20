@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engstat"
-version = "1.0.0"
-description = "Engineering Statistics in Python — Learning by Computing: validated SPC, DOE, regression, calibration, reliability, gauge R&R, acceptance sampling, and GUM/Monte Carlo uncertainty."
+version = "1.1.0"
+description = "Engineering Statistics in Python — open textbook of 38 executed Jupyter notebooks and a validated NumPy/SciPy statistical library."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

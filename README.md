@@ -2,36 +2,43 @@
 
 # Engineering Statistics in Python
 
-## Statistical inference, experimental design, process control, gauge R&R, acceptance sampling, censored reliability, and measurement uncertainty — learned by computing
+## From everyday lab measurements to defensible engineering decisions — learned step by step in Python
 
-**An open textbook of 38 executed Jupyter notebooks — 19 chapters and 19 worked-solution tutorials (57 exercises) — paired with `engstat`, a validated NumPy/SciPy statistical library benchmarked against 197 stratified checks, certified NIST StRD reference measurements, published tables, and `statsmodels`.**
+**An open online textbook of 38 executed Jupyter notebooks — 19 chapters and 19 worked-solution tutorials (57 exercises) — paired with `engstat`, a lightweight NumPy/SciPy library verified against archival NIST datasets and published statistical tables.**
 
+[![Read the Online Book](https://img.shields.io/badge/read%20online-ktwyw.github.io%2Fengstat-0a66c2)](https://ktwyw.github.io/engstat/)
 [![book](https://github.com/ktwyw/engstat/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engstat/)
 [![tests](https://github.com/ktwyw/engstat/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engstat/actions/workflows/tests.yml)
-[![validation](https://img.shields.io/badge/validation-197%2F197%20checks-brightgreen)](docs/VALIDATION.md)
 [![notebooks](https://img.shields.io/badge/notebooks-19%20chapters%20%2B%2019%20solutions-007ec6)](#chapters-and-worked-solutions)
-[![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](pyproject.toml)
+[![validation](https://img.shields.io/badge/verified-197%2F197%20reference%20checks-brightgreen)](docs/VALIDATION.md)
+[![python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)](pyproject.toml)
 [![code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 [![content license](https://img.shields.io/badge/text%20%26%20figures-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0002--8488--9833-a6ce39)](https://orcid.org/0000-0002-8488-9833)
 
-<a href="docs/VALIDATION.md">
-  <img src="docs/images/checks_overview.png" width="760" alt="Stratified 197-check verification pass counts across six engineering statistics domains alongside archival NIST StRD Chwirut2 ultrasonic nonlinear calibration bands">
-</a>
-
-<sub>Left: 197 automated reference checks across six statistical and metrological domains (<a href="docs/VALIDATION.md"><code>docs/VALIDATION.md</code></a>). Right: <code>engstat.regression.nonlinear</code> reproducing NIST StRD certified parameters, standard errors, and 95 % confidence/prediction bands on the archival <code>Chwirut2</code> ultrasonic reference-block calibration dataset (n = 54).</sub>
-
 </div>
 
-Engineering decisions turn finite, noisy, and often right-censored laboratory or production measurements into accountable specifications: certifying an A-basis material strength allowable, demonstrating instrument equivalence within an engineering tolerance, calibrating an analytical detector with inverse confidence intervals and detection limits, screening active factors in an unreplicated factorial experiment, catching a $0.8\sigma$ process shift before scrap accumulates, decomposing gauge R&R from part variation, sizing incoming lot inspection, fitting Weibull life models with suspended survivors, and reporting GUM or JCGM 101 Monte Carlo uncertainty budgets.
+| | |
+|:-:|:-:|
+| [<img src="docs/images/ci_coverage.gif" width="410" alt="Animation of 60 repeated 95% Student-t confidence intervals">](https://ktwyw.github.io/engstat/notebooks/confidence-and-tolerance-intervals)<br><sub><b>What "95 % confidence" actually means (Ch. 03):</b> Repeat an 8-part test 60 times; roughly 57 of the 60 intervals capture the true mean &mu; = 50, while ~3 miss by chance.</sub> | [<img src="docs/images/clt.gif" width="410" alt="Animation of sample-mean histograms converging from exponential to bell-shaped">](https://ktwyw.github.io/engstat/notebooks/distributions)<br><sub><b>Why averages become bell-shaped (Ch. 02):</b> Even when individual waiting times are strongly skewed (<i>n</i> = 1), averages of <i>n</i> = 5 to 30 readings rapidly settle into a normal curve.</sub> |
 
-This project provides both a lightweight Python library (**`engstat`**, requiring only **NumPy** and **SciPy** at runtime, with **Matplotlib** lazy-loaded for publication visuals) and a complete **38-notebook open textbook** ([`myst.yml`](myst.yml)) paired with [Notation and Metrological Conventions](docs/notation.md), [Mathematical Formulations and Algorithms](docs/THEORY.md), [197 Stratified Validation Checks](docs/VALIDATION.md), and [73 Primary References](docs/references.md).
+Every experiment and shop-floor measurement has random scatter. Test ten steel bars from the same batch and no two break at the exact same load; measure one silicon wafer five times and the last digits bounce. Engineers rarely have thousands of data points — usually we have **5 to 30 noisy measurements** and still need an honest answer: *Is that one high reading a typo? Did the new catalyst really boost yield? What concentration did my sensor just read, plus or minus what? Are my machined parts staying in spec?*
 
-> **Status:** release `1.0.0`. All 19 chapters and 19 worked-solution notebooks (`57` exercises) are stored freshly executed at 180 DPI with quantitative `assert` checks and the Josey et al. (*Nature* **636**, 635–639, 2024) scientific color palette.
+This book and accompanying Python package (**`engstat`**) teach those everyday methods without jargon walls or black boxes. Every chapter follows the same clear progression:
+
+1. **Start with a concrete engineering question** from a lab bench, test rig, or production line.
+2. **Build plain-English intuition first**, explaining what each piece of a formula measures before writing equations.
+3. **Compute it in ~10 lines of plain NumPy** so you can trace every degree of freedom and step yourself.
+4. **Cross-check in one line with `engstat`** and inspect clear, annotated 180-DPI figures.
+5. **Practice with self-check cards and 3 graded exercises**, each backed by a complete worked-solution notebook.
 
 ---
 
-## Start in 60 Seconds
+## Read Online or Run in 60 Seconds
+
+- **Read in your browser (zero install):** [**https://ktwyw.github.io/engstat/**](https://ktwyw.github.io/engstat/) — all 19 chapters, 19 worked solutions, glossary, and figures are pre-rendered online.
+- **Run in Google Colab (zero install):** Open any notebook in [`notebooks/`](notebooks/) or [`solutions/`](solutions/) and click **Open in Colab** at the top.
+- **Run locally on your machine:**
 
 ```bash
 git clone https://github.com/ktwyw/engstat.git
@@ -40,225 +47,177 @@ pip install -e ".[notebooks]"
 jupyter lab notebooks/00_python_numpy_pandas.ipynb
 ```
 
-Or launch any chapter or worked-solution notebook directly in **Google Colab** using the badge at the top of each `.ipynb` file.
+---
+
+## Which Chapter Answers My Question?
+
+| Everyday Engineering Question | Go To |
+| :--- | :--- |
+| *"How do I load lab data in Python, group repeats, and avoid the `n` vs. `n - 1` standard-deviation trap?"* | [**Ch. 00**](notebooks/00_python_numpy_pandas.ipynb) |
+| *"One reading in my logbook looks suspicious — how do I summarize the data safely and check for an outlier?"* | [**Ch. 01**](notebooks/01_describing_data.ipynb) |
+| *"When should I use a normal, lognormal, or Weibull curve — and why do averages look normal even when parts don't?"* | [**Ch. 02**](notebooks/02_distributions.ipynb) |
+| *"What is the difference between a confidence interval, a prediction interval, and a 99 %/95 % tolerance bound?"* | [**Ch. 03**](notebooks/03_confidence_and_tolerance_intervals.ipynb) · [**Ch. 04**](notebooks/04_bootstrap.ipynb) (bootstrap) |
+| *"Did changing the process actually improve the result, how many runs do I need, or do two instruments agree?"* | [**Ch. 05**](notebooks/05_hypothesis_tests.ipynb) · [**Ch. 06**](notebooks/06_power_and_equivalence.ipynb) (sample size & equivalence) |
+| *"I fit a straight line or calibration curve — how sure am I about an unknown sample's concentration and detection limit?"* | [**Ch. 07**](notebooks/07_linear_regression.ipynb) · [**Ch. 08**](notebooks/08_calibration_and_nonlinear.ipynb) |
+| *"I have 4 to 7 process knobs (temperature, pressure, time...) — how do I find which ones matter without hundreds of runs?"* | [**Ch. 09**](notebooks/09_anova.ipynb) (3+ groups) · [**Ch. 10**](notebooks/10_design_of_experiments.ipynb) (DOE) |
+| *"Is my production machine drifting over time, and do the finished parts fit customer drawing tolerances?"* | [**Ch. 11**](notebooks/11_spc_and_capability.ipynb) · [**Ch. 17**](notebooks/17_non_normal_capability.ipynb) (skewed specs) |
+| *"How much of my measured scatter comes from the parts versus my caliper or pass/fail visual inspectors?"* | [**Ch. 12**](notebooks/12_measurement_systems.ipynb) (Gauge R&R) · [**Ch. 18**](notebooks/18_attribute_agreement.ipynb) |
+| *"Twelve bearings ran for 3 500 hours and four haven't failed yet — how do I estimate lifetime without throwing survivors away?"* | [**Ch. 13**](notebooks/13_reliability.ipynb) |
+| *"Mass, diameter, and height each have a small measurement error — how do they combine into cylinder density uncertainty?"* | [**Ch. 14**](notebooks/14_measurement_uncertainty.ipynb) |
+| *"How do I clean a messy supplier spreadsheet (mixed `ksi`/`MPa` units, duplicates, typos) or size incoming lot sampling?"* | [**Ch. 15**](notebooks/15_messy_data_to_decision.ipynb) · [**Ch. 16**](notebooks/16_acceptance_sampling.ipynb) |
 
 ---
 
-## Quick Start
+## Quick Start in Python
+
+`engstat` requires only **NumPy** and **SciPy** (`Matplotlib` loads automatically only when you plot):
 
 ```python
 import numpy as np
-from engstat import datasets, regression, reliability, spc, uncertainty
+from engstat import datasets, describe, hypothesis, regression, spc
 
-# 1. Process capability with Cryer-Ryan moving-range effective df and Bissell 95% CIs (Chapter 11)
-rng = np.random.default_rng(42)
-diameters = rng.normal(12.006, 0.011, 80)
-cap = spc.capability(diameters, lsl=11.95, usl=12.05)
-print(f"Cp = {cap.cp:.2f} | Cpk = {cap.cpk:.2f} (95% CI [{cap.cpk_ci[0]:.2f}, {cap.cpk_ci[1]:.2f}]) | ppm = {cap.ppm_expected:.1f}")
-# -> Cp = 2.01 | Cpk = 1.76 (95% CI [1.40, 2.11]) | ppm = 0.1
+# 1. Summarize 8 weld coupons when one reading (12.4 MPa) looks suspicious (Chapter 01)
+coupons = [10.1, 9.8, 10.3, 10.0, 9.9, 10.2, 10.1, 12.4]
+s = describe.summary(coupons)
+g = hypothesis.grubbs(coupons)
+print(f"Mean = {s.mean:.2f} (SD = {s.std:.2f}) vs Median = {s.median:.2f} (MAD = {s.mad:.2f}) MPa | Grubbs p = {g.p_value:.4f}")
+# -> Mean = 10.35 (SD = 0.84) vs Median = 10.10 (MAD = 0.22) MPa | Grubbs p = 0.0001
 
-# 2. Inverse analytical calibration with replicate unknowns and ICH Q2 LOD on NIST Norris.dat (Chapter 08)
+# 2. Bound the true average (95% CI) vs. bound 99% of all future steel bars (Chapter 03)
+bars = [412, 418, 409, 415, 421, 414, 417, 411, 416, 419.0]
+ci_lo, ci_hi = describe.mean_ci(bars, conf=0.95)
+ti_lo, ti_hi = describe.tolerance_interval(bars, coverage=0.99, conf=0.95)
+print(f"95% CI for mean: [{ci_lo:.1f}, {ci_hi:.1f}] MPa | 99%/95% tolerance bounds: [{ti_lo:.1f}, {ti_hi:.1f}] MPa")
+# -> 95% CI for mean: [412.5, 417.9] MPa | 99%/95% tolerance bounds: [398.5, 431.9] MPa
+
+# 3. Did a modified catalyst really raise reactor yield (%)? (Chapter 05)
+t_res = hypothesis.t_test_2samp([83.4, 84.1, 82.9, 83.7, 83.9], [81.2, 82.0, 80.7, 81.5, 81.8])
+print(f"Yield gain: t = {t_res.statistic:.2f}, p = {t_res.p_value:.4f} (95% CI [+{t_res.ci[0]:.2f}, +{t_res.ci[1]:.2f}] %)")
+# -> Yield gain: t = 6.95, p = 0.0001 (95% CI [+1.44, +2.88] %)
+
+# 4. Calibrate an ozone sensor and estimate an unknown sample from 3 repeat readings (Chapter 08)
 norris = datasets.read_nist("Norris.dat")
 cal = regression.Calibration(norris["x"], norris["y"])
 x0, lo, hi = cal.concentration([200.1, 199.8, 200.4])
-print(f"Ozone x0 = {x0:.3f} (95% CI [{lo:.3f}, {hi:.3f}]) | LOD = {cal.lod():.3f}")
-# -> Ozone x0 = 199.939 (95% CI [198.844, 201.034]) | LOD = 2.914
+print(f"Unknown ozone = {x0:.2f} (95% CI [{lo:.2f}, {hi:.2f}]) ppm | Detection limit LOD = {cal.lod():.2f} ppm")
+# -> Unknown ozone = 199.94 (95% CI [198.84, 201.03]) ppm | Detection limit LOD = 2.91 ppm
 
-# 3. Scale-invariant right-censored Weibull MLE and Fisher delta-method B10 CI (Chapter 13)
-hours = [1150, 1620, 1780, 2050, 2200, 2400, 2400, 2640, 2900, 3100, 3100, 3500.0]
-failed = [1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0]
-life = reliability.weibull_fit(hours, failed)
-b10_lo, b10_hi = life.b_life_ci(10)
-print(f"Weibull beta = {life.beta:.2f}, eta = {life.eta:.0f} h | B10 = {life.b_life(10):.0f} h (95% CI [{b10_lo:.0f}, {b10_hi:.0f}])")
-# -> Weibull beta = 3.36, eta = 2928 h | B10 = 1499 h (95% CI [982, 2287])
-
-# 4. Metrological GUM uncertainty budget with Welch-Satterthwaite effective degrees of freedom (Chapter 14)
-rho_fn = lambda m, d, h: 4.0 * m / (np.pi * d**2 * h)
-budget = uncertainty.propagate(
-    rho_fn,
-    {"m": 78.54, "d": 2.000, "h": 3.200},
-    {"m": 0.02, "d": 0.003, "h": 0.004},
-    dof={"m": 8, "d": 12, "h": 12},
-)
-print(f"Density = {budget.value:.4f} +/- {budget.U:.4f} g/cm^3 (k = {budget.k:.2f}, nu_eff = {budget.dof_eff:.1f})")
-# -> Density = 7.8125 +/- 0.0539 g/cm^3 (k = 2.12, nu_eff = 16.2)
+# 5. Check whether turned shafts meet 12.00 +/- 0.05 mm drawing tolerances (Chapter 11)
+diameters = np.random.default_rng(42).normal(12.006, 0.011, 80)
+cap = spc.capability(diameters, lsl=11.95, usl=12.05)
+print(f"Cpk = {cap.cpk:.2f} (95% CI [{cap.cpk_ci[0]:.2f}, {cap.cpk_ci[1]:.2f}]) | Expected out-of-spec = {cap.ppm_expected:.1f} ppm")
+# -> Cpk = 1.76 (95% CI [1.40, 2.11]) | Expected out-of-spec = 0.1 ppm
 ```
 
 ---
 
-## Stratified Reference Validation (`197/197` Checks)
-
-Every push runs `python docs/validate.py --check` ([`docs/VALIDATION.md`](docs/VALIDATION.md)), verifying `engstat` against external archival standards, quadrature identities, and `statsmodels`:
-
-| Domain / Reference Benchmark | Verified Observables | Checks | Agreement / Criterion |
-|---|---|---:|---|
-| **NIST StRD Linear & Nonlinear Archives** (`Longley`, `Norris`, `Misra1a`, `Chwirut2`, `SiRstv`, `AtmWtAg`) | 7 collinear Longley coefficients, SEs, $\hat\sigma$, $R^2$, ANOVA; `Misra1a` & `Chwirut2` from both NIST starting vectors; `SiRstv` & 7-leading-digit `AtmWtAg` ANOVA sums of squares | `43/43` | $\le 10^{-10}$ linear/ANOVA; $\le 10^{-7}$ nonlinear |
-| **SPC Constants, Integral-Equation ARLs & Capability** (Montgomery *SQC*; Lucas & Saccucci 1990; Bissell 1990; Cryer & Ryan 1990; Box & Cox 1964) | Gauss–Legendre $d_2, d_3, c_4, A_2, A_3, D_3, D_4, B_3, B_4$ for $n = 2\dots 10$; Shewhart, Nyström EWMA & CUSUM ARLs; Western Electric rules 1–4; moving-range $C_p/C_{pk}$ CI coverage; ISO 22514-2 & Box–Cox skewed capability | `61/61` | All tabulated digits; Nyström ARL $\le 10^{-2}$ |
-| **Intervals, Power, Diagnostics, ANOVA & DOE** (Odeh & Owen 1980; R `power.t.test`; `statsmodels`; Montgomery *DAE* Ex. 6.2) | Exact one- and two-sided normal tolerance factors $k_1, k_2$ + coverage; Wilson & Clopper–Pearson CIs; noncentral $t$ power & sample sizes; leverage, studentized residuals, Cook's $D_i$, VIF, Durbin–Watson; balanced two-way ANOVA; all 15 $2^4$ effects & Lenth PSE/ME/SME | `40/40` | Exact / $\le 10^{-10}$ vs. `statsmodels` & R |
-| **Acceptance Sampling, Gauge R&R & Attribute Agreement** (ISO 2859-1; ISO 3951-1; AIAG MSA 4th ed.; Fleiss 1971) | Minimal $n$ single attribute plans vs. brute-force enumeration; finite-lot hypergeometric AOQL; exact noncentral $t$ unknown $\sigma$ variables plans; crossed Gauge R&R variance components; Cohen's & Fleiss' $\kappa$ (including Fleiss 1971 Table 2 where $\kappa = 0.430$ holds) | `28/28` | Exact / $\le 10^{-12}$ |
-| **Censored Reliability & Metrological Uncertainty** (Meeker et al. 2022; Kaplan & Meier 1958; JCGM 100 & 101) | Scale-invariant right-censored Weibull profile MLE, observed Fisher covariance & $B_{10}$ CIs; Kaplan–Meier Greenwood log-log limits; Type I, Type II & zero-failure $\chi^2$ MTBF bounds; correlated GUM propagation, Welch–Satterthwaite $\nu_{\mathrm{eff}}$, & JCGM 101 shortest intervals | `25/25` | Exact analytical & Monte Carlo bounds |
-
----
-
-## Statistical Concepts in Motion
+## Visual Tour of Key Ideas
 
 <p align="center">
-  <a href="docs/images/ewma.gif"><img src="docs/images/ewma.gif" width="700" alt="Animation: EWMA control chart detecting a +0.8 sigma process shift after sample 40"></a>
+  <a href="https://ktwyw.github.io/engstat/notebooks/spc-and-capability"><img src="docs/images/ewma.gif" width="680" alt="Animation: EWMA control chart catching a gentle +0.8 sigma drift after sample 40"></a>
 </p>
-<p align="center"><sub><b>Chapter 11 (SPC):</b> Exponentially weighted moving average (EWMA, &lambda; = 0.2) tracking individual observations and signaling a +0.8&sigma; process-mean shift after sample 40 using exact time-varying control limits (<code>spc.ewma</code>).</sub></p>
+<p align="center"><sub><b>Catching gentle machine drift early (Ch. 11):</b> Individual readings bounce too much for a single-point 3&sigma; limit to spot a +0.8&sigma; shift quickly, whereas an exponentially weighted moving average (EWMA) blends recent readings to ring the alarm within ~15 parts.</sub></p>
 
 | | |
 |:-:|:-:|
-| [<img src="docs/images/ci_coverage.gif" width="400" alt="Animation of 60 repeated 95% Student-t confidence intervals">](docs/images/ci_coverage.gif)<br><sub><b>Ch. 03 · Frequentist 95 % Coverage:</b> Repeated <i>n</i> = 8 Student <i>t</i> intervals around &mu; = 50 (<code>describe.mean_ci</code>)</sub> | [<img src="docs/images/clt.gif" width="400" alt="Animation of sample-mean histograms converging from exponential to Gaussian">](docs/images/clt.gif)<br><sub><b>Ch. 02 · Central Limit Theorem:</b> Averages of <i>n</i> = 1&ndash;30 exponential draws approaching <i>N</i>(1, 1/<i>n</i>)</sub> |
-
-<p align="center">
-  <a href="docs/images/weibull_shapes.gif"><img src="docs/images/weibull_shapes.gif" width="540" alt="Animation: Weibull probability density and hazard function across infant-mortality, random, and wear-out shape parameters"></a>
-</p>
-<p align="center"><sub><b>Chapter 13 (Reliability):</b> Weibull probability density and hazard rate <i>h</i>(<i>t</i>) = (&beta;/&eta;)(<i>t</i>/&eta;)<sup>&beta;&minus;1</sup> sweeping across infant-mortality (&beta; &lt; 1), random (&beta; = 1), and wear-out (&beta; &gt; 1) regimes (<code>reliability.WeibullFit</code>).</sub></p>
-
----
-
-## Publication Figure Gallery
-
-Every static figure is generated at 200 DPI by [`showcase/make_gallery.py`](showcase/make_gallery.py) using [`engstat.plotting`](src/engstat/plotting.py):
-
-| | |
-|:-:|:-:|
-| [<img src="docs/images/control_charts.png" width="420" alt="Individuals Shewhart chart versus EWMA chart under a 0.9 sigma shift">](docs/images/control_charts.png)<br><sub><b>Ch. 11 · Small-Shift Detection:</b> A +0.9&sigma; mean shift missed by an Individuals Shewhart chart is caught by EWMA</sub> | [<img src="docs/images/doe_effects.png" width="420" alt="Half-normal plot and Lenth Pareto chart of an unreplicated 2^4 factorial">](docs/images/doe_effects.png)<br><sub><b>Ch. 10 · Unreplicated 2<sup>4</sup> Factorial:</b> Daniel half-normal plot and Lenth ME/SME thresholds on Montgomery's filtration study</sub> |
-| [<img src="docs/images/regression_bands.png" width="420" alt="Quadratic calibration curve with 95% confidence and prediction bands">](docs/images/regression_bands.png)<br><sub><b>Ch. 07–08 · Calibration Bands:</b> Mean-response 95 % confidence band vs. single-reading 95 % prediction band</sub> | [<img src="docs/images/capability.png" width="420" alt="Process capability histogram comparing within-subgroup and overall normal curves">](docs/images/capability.png)<br><sub><b>Ch. 11 · Process Capability:</b> Bore-diameter distribution against [LSL, USL] with within- and overall-&sigma; densities</sub> |
-| [<img src="docs/images/weibull.png" width="420" alt="Weibull probability plot with Johnson adjusted median ranks for right-censored bearing life data">](docs/images/weibull.png)<br><sub><b>Ch. 13 · Right-Censored Weibull Analysis:</b> Bearing failures plotted at Johnson adjusted median ranks alongside scale-invariant MLE</sub> | [<img src="docs/images/checks_overview.png" width="420" alt="Stratified 197-check summary and NIST Chwirut2 nonlinear calibration">](docs/images/checks_overview.png)<br><sub><b>Ch. 08 & Validation · NIST StRD Benchmarks:</b> 197 stratified reference checks and `Chwirut2` ultrasonic nonlinear regression</sub> |
+| [<img src="docs/images/regression_bands.png" width="415" alt="Calibration curve showing narrow confidence band for the mean curve versus wider prediction band for a single reading">](https://ktwyw.github.io/engstat/notebooks/linear-regression)<br><sub><b>Ch. 07–08 · Mean Curve vs. Next Reading:</b> The inner band bounds the average curve; the wider outer band bounds where one new reading can fall.</sub> | [<img src="docs/images/doe_effects.png" width="415" alt="Half-normal plot and Pareto chart separating 5 active factorial effects from 10 background-noise terms">](https://ktwyw.github.io/engstat/notebooks/design-of-experiments)<br><sub><b>Ch. 10 · Testing 4 Factors in 16 Runs:</b> Inactive knobs line up along the noise line; active factors and interactions stand clearly off the line.</sub> |
+| [<img src="docs/images/capability.png" width="415" alt="Histogram of machined bore diameters inside LSL and USL specification limits">](https://ktwyw.github.io/engstat/notebooks/spc-and-capability)<br><sub><b>Ch. 11 · Do Parts Fit the Drawing?:</b> Process capability compares the 6&sigma; spread and centering of parts against customer limits [LSL, USL].</sub> | [<img src="docs/images/weibull.png" width="415" alt="Weibull probability plot for bearing lifetimes when some bearings are still running">](https://ktwyw.github.io/engstat/notebooks/reliability)<br><sub><b>Ch. 13 · Lifetimes with Unfailed Survivors:</b> Weibull fit properly crediting bearings still running when the test stopped.</sub> |
 
 ---
 
 <a id="chapters-and-worked-solutions"></a>
 
-## Course Curriculum (19 Chapters + 19 Worked Solutions)
+## Chapters and Worked Solutions (`00`–`18`)
 
-Every chapter follows the six-part *Learning by Computing* blueprint (*Learning Objectives*, *Physical Principles and Statistical Formulation*, *Inside the Algorithm* with *Statistical and Numerical Watch-Outs*, *Engineering Case Studies and 180-DPI Figures*, *Conceptual Exploration and `<details>` Self-Check Cards*, and graded `[Verify]` / `[Diagnose]` / `[Extend]` *Exercises*), paired 1-to-1 with self-verifying worked solutions in [`solutions/`](solutions/):
+> [!TIP]
+> **Suggested 10-Chapter First-Course Path:** If you are new to engineering statistics, start with **`00` → `01` → `02` → `03` → `05` → `07` → `09` → `10` → `11` → `14`**. Those ten chapters cover 90 % of everyday lab and plant questions; the remaining nine chapters are self-contained modules you can pick up whenever a project calls for them.
 
-| Ch | Chapter Notebook | Worked Solutions | Engineering Case Studies & Statistical Methods |
+| Ch | Chapter Notebook | Worked Solutions | What You Learn to Solve |
 |:---:|---|:-:|---|
-| **Part&nbsp;I** | **Exploratory Data, Distributions & Statistical Intervals** | | |
-| `00` | [Python, NumPy, and pandas for Engineering Data](notebooks/00_python_numpy_pandas.ipynb) | [S00](solutions/00_solutions.ipynb) | Five four-point probes on one silicon wafer (NIST `SiRstv.dat`), `ddof=1`, boolean masks, seeded Monte Carlo |
-| `01` | [Robust Summaries, Outlier Screening, and Normality](notebooks/01_describing_data.ipynb) | [S01](solutions/01_solutions.ipynb) | Breakdown of mean/SD vs. median/MAD, Grubbs' test and two-outlier masking, Shapiro–Wilk & Anderson–Darling |
-| `02` | [Engineering Distributions and the Central Limit Theorem](notebooks/02_distributions.ipynb) | [S02](solutions/02_solutions.ipynb) | Normal, lognormal, and Weibull life/strength models, Filliben probability plots, MLE & AIC ranking |
-| `03` | [Confidence, Prediction, and Exact Tolerance Intervals](notebooks/03_confidence_and_tolerance_intervals.ipynb) | [S03](solutions/03_solutions.ipynb) | Frequentist CI vs. future-draw PI vs. noncentral $t$ / Odeh–Owen exact normal A-basis strength allowables |
-| `04` | [Nonparametric and BCa Bootstrap Inference](notebooks/04_bootstrap.ipynb) | [S04](solutions/04_solutions.ipynb) | Skewed powder particle-size percentiles $D_{50}$ and $D_{90}$, percentile vs. Efron BCa jackknife acceleration |
-| **Part&nbsp;II** | **Hypothesis Testing, Equivalence, Regression & Calibration** | | |
-| `05` | [Parametric and Nonparametric Hypothesis Tests](notebooks/05_hypothesis_tests.ipynb) | [S05](solutions/05_solutions.ipynb) | Welch $t$, Mann–Whitney, Wilcoxon, multiple-testing false alarms, NIST `AtmWtAg.dat` silver mass spectrometers |
-| `06` | [Statistical Power, Sample Size, and TOST Equivalence](notebooks/06_power_and_equivalence.ipynb) | [S06](solutions/06_solutions.ipynb) | Exact noncentral $t$ test sizing, Schuirmann TOST equivalence, Bland–Altman & cancellation-free Deming regression |
-| `07` | [Linear Regression, Collinearity, and Influence Diagnostics](notebooks/07_linear_regression.ipynb) | [S07](solutions/07_solutions.ipynb) | Column-equilibrated SVD WLS, leverage $h_i$, studentized residuals, Cook's $D_i$, VIF on NIST `Longley`, Dittus–Boelter correlation |
-| `08` | [Analytical Calibration, Inverse Prediction, and Nonlinear Fits](notebooks/08_calibration_and_nonlinear.ipynb) | [S08](solutions/08_solutions.ipynb) | Inverse concentration CIs (delta & Fieller), ICH Q2 LOD/LOQ, Arrhenius kinetics, NIST `Norris.dat` & `Chwirut2.dat` |
-| **Part&nbsp;III** | **Analysis of Variance & Design of Experiments** | | |
-| `09` | [One-Way and Two-Way ANOVA with Tukey–Kramer Comparisons](notebooks/09_anova.ipynb) | [S09](solutions/09_solutions.ipynb) | Median-shifted orthogonal sums of squares, Tukey–Kramer HSD, catalyst yields, two-way machining, NIST `SiRstv.dat` |
-| `10` | [Factorial Screening, Lenth's Method, and Response Surfaces](notebooks/10_design_of_experiments.ipynb) | [S10](solutions/10_solutions.ipynb) | Failure of OFAT, $2^4$ Montgomery filtration & Lenth PSE/ME/SME, $2^{7-4}$ screening, coded CCD canonical RSM |
-| **Part&nbsp;IV** | **Statistical Process Control, Capability, MSA & Sampling** | | |
-| `11` | [Shewhart, EWMA, CUSUM Control Charts, and Capability](notebooks/11_spc_and_capability.ipynb) | [S11](solutions/11_solutions.ipynb) | $\bar{X}$ and $R$, $\bar{X}$ and $S$, I-MR, $p/np/c/u$, EWMA & CUSUM Nyström ARLs, Western Electric rules, $C_p/C_{pk}$ CIs |
-| `12` | [Measurement System Analysis and Crossed Gauge R&R](notebooks/12_measurement_systems.ipynb) | [S12](solutions/12_solutions.ipynb) | Parts $\times$ operators $\times$ replicates random-effects ANOVA, interaction pooling, percent GRR, AIAG $\mathrm{ndc}$ |
-| `16` | [Attribute and Variables Acceptance Sampling Plans](notebooks/16_acceptance_sampling.ipynb) | [S16](solutions/16_solutions.ipynb) | Binomial & hypergeometric OC curves, AQL/LTPD synthesis, $c = 0$ producer-risk trap, AOQL/ATI, exact noncentral $t$ variables plans |
-| `17` | [Process Capability for Skewed and Non-Normal Data](notebooks/17_non_normal_capability.ipynb) | [S17](solutions/17_solutions.ipynb) | Turned-shaft roughness $R_a$, failure of normal tail ppm, ISO 22514-2 quantiles, Box–Cox MLE, bootstrap $P_{pu}$ CIs |
-| `18` | [Attribute Agreement, Repeatability, and Kappa Statistics](notebooks/18_attribute_agreement.ipynb) | [S18](solutions/18_solutions.ipynb) | Visual weld inspection, within/between/vs-standard Clopper–Pearson rates, Cohen & Fleiss $\kappa$, false rejects vs. escapes |
-| **Part&nbsp;V** | **Reliability, Measurement Uncertainty & Data QA/QC** | | |
-| `13` | [Censored Weibull Life Analysis, Kaplan–Meier, and MTBF](notebooks/13_reliability.ipynb) | [S13](solutions/13_solutions.ipynb) | Scale-invariant right-censored Weibull profile MLE, Fisher $B_{10}$ CIs, Johnson ranks, Kaplan–Meier, zero-failure $\chi^2$ tests |
-| `14` | [GUM Error Propagation and JCGM 101 Monte Carlo Budgets](notebooks/14_measurement_uncertainty.ipynb) | [S14](solutions/14_solutions.ipynb) | Correlated first-order GUM sensitivity budgets, Welch–Satterthwaite $\nu_{\mathrm{eff}}$, nonlinear orifice JCGM 101 Monte Carlo |
-| `15` | [Capstone: From Messy Supplier Certificates to a Decision](notebooks/15_messy_data_to_decision.ipynb) | [S15](solutions/15_solutions.ipynb) | Auditable cleaning of `tensile_tests_messy.csv` (duplicates, `ksi`/`MPa`, MAD outlier) to 99 %/95 % S355 steel conformance |
+| **Part&nbsp;I** | **Summarizing Data, Distributions & Intervals** | | |
+| `00` | [Python, NumPy, and pandas for Engineering Data](notebooks/00_python_numpy_pandas.ipynb) | [S00](solutions/00_solutions.ipynb) | Load lab files (NIST `SiRstv.dat` wafer probes), group repeats, avoid the `n` vs. `n - 1` trap, and see why $\mathrm{SE} = s/\sqrt{n}$ |
+| `01` | [Summarizing Data, Outliers, and Bell-Curve Checks](notebooks/01_describing_data.ipynb) | [S01](solutions/01_solutions.ipynb) | Why one logbook typo wrecks mean & SD while median & MAD stay steady; Grubbs' outlier check and Q-Q normality plots |
+| `02` | [Common Distributions and Why Averages Become Normal](notebooks/02_distributions.ipynb) | [S02](solutions/02_solutions.ipynb) | Normal vs. lognormal vs. Weibull physical mechanisms, probability plots, AIC curve ranking, and the Central Limit Theorem |
+| `03` | [Confidence, Prediction, and Tolerance Intervals](notebooks/03_confidence_and_tolerance_intervals.ipynb) | [S03](solutions/03_solutions.ipynb) | Tell apart intervals for the *average* (CI), the *next single part* (PI), and *99 % of all future parts* (tolerance bounds) |
+| `04` | [Bootstrap Intervals When Formulas Fall Short](notebooks/04_bootstrap.ipynb) | [S04](solutions/04_solutions.ipynb) | Resample your data in a simple Python loop to get honest uncertainty bounds on medians, ratios, and skewed powder percentiles |
+| **Part&nbsp;II** | **Comparing Groups, Fitting Lines & Calibrating Sensors** | | |
+| `05` | [Comparing Groups with Hypothesis Tests](notebooks/05_hypothesis_tests.ipynb) | [S05](solutions/05_solutions.ipynb) | Two-sample and paired $t$ tests, rank tests for skewed data, what a $p$ value really means, and multiple-comparison false alarms |
+| `06` | [Sample Size, Power, and Proving Equivalence](notebooks/06_power_and_equivalence.ipynb) | [S06](solutions/06_solutions.ipynb) | How many runs to collect *before* testing, why $p > 0.05$ never proves equality, TOST equivalence, and two-instrument comparison |
+| `07` | [Fitting Lines and Checking Regression Diagnostics](notebooks/07_linear_regression.ipynb) | [S07](solutions/07_solutions.ipynb) | Fit lines and curves safely, spot high-influence data points and correlated predictors, and separate confidence vs. prediction bands |
+| `08` | [Sensor Calibration and Nonlinear Curve Fitting](notebooks/08_calibration_and_nonlinear.ipynb) | [S08](solutions/08_calibration_and_nonlinear.ipynb) | Estimate unknown sample concentration + 95 % bounds from sensor signals, find detection limits (LOD/LOQ), and fit Arrhenius kinetics |
+| **Part&nbsp;III** | **Comparing Many Groups & Designing Experiments** | | |
+| `09` | [Comparing Three or More Groups (ANOVA)](notebooks/09_anova.ipynb) | [S09](solutions/09_solutions.ipynb) | Compare 3+ catalysts, machines, or operators at once without inflating false alarms; Tukey–Kramer all-pairs intervals |
+| `10` | [Designing Experiments: Factorials and Response Surfaces](notebooks/10_design_of_experiments.ipynb) | [S10](solutions/10_solutions.ipynb) | Why changing one knob at a time misses diagonal optima; $2^k$ corner designs, fractional screening of 7 knobs in 8 runs, and response surfaces |
+| **Part&nbsp;IV** | **Process Control, Gauge R&R, Reliability & Uncertainty** | | |
+| `11` | [Control Charts and Process Capability](notebooks/11_spc_and_capability.ipynb) | [S11](solutions/11_solutions.ipynb) | Separate *"is my machine drifting?"* — $\bar{X}\text{–}R$, EWMA, CUSUM charts — from *"do parts fit specs?"* via $C_p$ and $C_{pk}$ with 95 % bounds |
+| `12` | [Gauge R&R: Separating Part Scatter from Instrument Noise](notebooks/12_measurement_systems.ipynb) | [S12](solutions/12_solutions.ipynb) | Design a parts $\times$ operators $\times$ repeats study to find whether measurement scatter comes from the parts, the gauge, or the operator |
+| `13` | [Reliability and Lifetimes with Unfailed Survivors](notebooks/13_reliability.ipynb) | [S13](solutions/13_solutions.ipynb) | Fit Weibull life curves (with $B_{10}$ life) and Kaplan–Meier survival curves when several test units are still running at test end |
+| `14` | [Propagating Measurement Uncertainty Through Formulas](notebooks/14_measurement_uncertainty.ipynb) | [S14](solutions/14_solutions.ipynb) | Combine input measurement errors through physical equations (GUM sensitivity budgets and Monte Carlo checks for curved formulas) |
+| `15` | [Putting It Together: From Messy Lab Sheet to Decision](notebooks/15_messy_data_to_decision.ipynb) | [S15](solutions/15_solutions.ipynb) | Clean an untidy supplier CSV (`ksi` vs. `MPa`, duplicates, decimal typo) with an auditable log to accept or reject steel lots |
+| **Part&nbsp;V** | **Lot Sampling, Skewed Capability & Pass/Fail Inspection** | | |
+| `16` | [Lot Acceptance Sampling Plans](notebooks/16_acceptance_sampling.ipynb) | [S16](solutions/16_solutions.ipynb) | Choose sample size $n$ and acceptance cutoff $c$ for incoming shipments, balancing supplier and buyer risk |
+| `17` | [Process Capability When Data Are Skewed](notebooks/17_non_normal_capability.ipynb) | [S17](solutions/17_solutions.ipynb) | Assess capability on naturally skewed measurements like surface roughness $R_a$ using quantile and Box–Cox methods |
+| `18` | [Pass/Fail Inspector Agreement](notebooks/18_attribute_agreement.ipynb) | [S18](solutions/18_solutions.ipynb) | Measure repeatability and chance-corrected agreement — Cohen's and Fleiss' $\kappa$ — across visual Go/No-Go inspectors |
 
 ---
 
-## Package Architecture (`src/engstat/`)
+## What Is Inside `engstat` — and How It Is Verified
 
-| Module | Core Capabilities |
-|---|---|
-| `describe` | Scale-safe `summary` (robust MAD/IQR), `mean_ci`, `variance_ci`, `std_ci`, `proportion_ci` (Wilson & Clopper–Pearson), BCa/percentile `bootstrap_ci`, exact one- and two-sided normal `tolerance_factor` & `tolerance_interval` |
-| `distributions` | Parametric MLE `fit_best` with AIC ranking and `comparison_table`, Filliben `probability_plot_data` |
-| `hypothesis` | Paired-`NaN`-safe `t_test_1samp`, Welch `t_test_2samp`, `t_test_paired`, `f_test_variances`, Brown–Forsythe `levene`, `chi2_independence`, `normality` (Shapiro–Wilk & Anderson–Darling), `mann_whitney`, `wilcoxon_signed_rank`, Schuirmann `tost`, signed noncentral $t$ `power_t` & `sample_size_t`, zero-variance-safe `grubbs` |
-| `regression` | Column-equilibrated SVD `ols`, `linear`, `polynomial` (`predict`, `conf_int`, leverage, standardized/studentized residuals, Cook's $D_i$, `vif`, Durbin–Watson), weighted inverse `Calibration` (`concentration` delta/Fieller, `lod`, `loq`), weighted `nonlinear` (`NonlinearFit`), cancellation-free `deming` |
-| `anova` | Median-shifted `one_way` with studentized-range Tukey–Kramer HSD (`tukey_table`) and balanced orthogonal `two_way` |
-| `doe` | `full_factorial`, signed `fractional_factorial`, `central_composite`, Box–Behnken (`k = 3\dots 7`), `to_natural` & `to_coded`, center-point-safe `effects` with Lenth PSE/ME/SME, dimensionless coded `response_surface` canonical & ridge analysis |
-| `spc` | 128-node Gauss–Legendre & asymptotic constants (`d2, d3, c4, A2, A3, D3, D4, B3, B4`), Phase I/II `xbar_r`, `xbar_s`, `imr`, `p_chart`, `np_chart`, `c_chart`, `u_chart`, `ewma`, `cusum`, `western_electric`, `arl_shewhart`, Nyström `arl_ewma` & `arl_cusum`, `capability`, ISO 22514-2 / Box–Cox `capability_nonnormal` |
-| `msa` | Crossed random-effects ANOVA `gauge_rr` (interaction pooling, percent SV, percent Tolerance, AIAG `ndc`) and `attribute_agreement` (`cohen_kappa`, `fleiss_kappa`, Clopper–Pearson CIs) |
-| `sampling` | Binomial & hypergeometric `oc_attributes`, minimal $n$ `design_single`, rectifying `SamplingPlan` (`aoq, ati, aoql`), exact noncentral $t$ `design_variables` (`VariablesPlan`) |
-| `reliability` | Scale-invariant 1D profile-MLE & Bénard/Johnson rank-regression `weibull_fit` (`WeibullFit`, Fisher `b_life_ci`), `median_ranks`, `adjusted_ranks`, Greenwood log-log `kaplan_meier`, Type I/II & zero-failure `mtbf_ci` |
-| `uncertainty` | PSD-checked correlated GUM `propagate` with Welch–Satterthwaite $\nu_{\mathrm{eff}}$ and JCGM 101 `monte_carlo` (`normal, rectangular, triangular, student_t`) |
-| `datasets` | Archival NIST StRD files (`longley.csv`, `SiRstv.dat`, `AtmWtAg.dat`, `Norris.dat`, `Chwirut2.dat`), dynamic `read_nist`, Montgomery `filtration`, and `[SYNTHETIC TEACHING DATASET]` `tensile_tests_messy.csv` |
-| `plotting`, `viz` | Lazy-loaded Josey et al. (*Nature* 2024) 14-stop palette, 4-spine boxed axes, `figure`, `panel_label`, `slope_triangle`, `control_chart`, `probability_plot`, `weibull_plot`, `half_normal_plot`, `effects_pareto`, `regression_plot`, `residual_plots`, `capability_plot` |
+Although the chapters introduce every method from plain intuition and 10-line NumPy code, the `engstat` library under [`src/engstat/`](src/engstat/) handles edge cases, numerical conditioning, and exact distributions cleanly so you can also use it directly in lab and coursework projects:
 
----
-
-## Repository Layout
+- **14 focused modules:** `describe` (summaries, intervals, bootstrap), `distributions` (curve fitting & probability plots), `hypothesis` (Student $t$, rank, normality, outlier, power, equivalence), `regression` (linear, polynomial, calibration, nonlinear, Deming), `anova` (one- and two-way + Tukey–Kramer), `doe` (factorials, fractions, response surfaces), `spc` (Shewhart, EWMA, CUSUM, capability), `msa` (Gauge R&R & inspector kappa), `sampling` (lot sampling plans), `reliability` (censored Weibull, Kaplan–Meier, MTBF), `uncertainty` (GUM & Monte Carlo budgets), `datasets` (real NIST data + course datasets), and lazy-loaded `plotting` / `viz`.
+- **197 automated reference checks ([`docs/VALIDATION.md`](docs/VALIDATION.md)):** Every push runs `python docs/validate.py --check`, verifying `engstat` against certified **NIST Statistical Reference Datasets** (`Longley`, `Norris`, `Misra1a`, `Chwirut2`, `SiRstv`, `AtmWtAg`), published quality/reliability tables, and `statsmodels`. Full mathematical details live in [`docs/THEORY.md`](docs/THEORY.md), symbol definitions and a plain-English glossary in [`docs/notation.md`](docs/notation.md), and 73 primary sources in [`docs/references.md`](docs/references.md).
 
 ```text
 engstat/
-├── src/engstat/          # 14 Python modules + data/ (5 archival NIST StRD + 1 tagged synthetic CSV)
-├── notebooks/            # 19 executed chapter notebooks (.ipynb) + modular generator (_chapters_*.py)
-├── solutions/            # 19 executed worked-solution notebooks (.ipynb) + modular generator (_solutions_*.py)
-├── showcase/             # 200-DPI gallery & 130-DPI GIF builder (make_gallery.py) + Streamlit app (app.py)
-├── docs/                 # intro, notation, THEORY, VALIDATION (197 checks), references (73 sources), validate.py
-├── tools/                # make_course_data.py and prepare_myst_book.py
-├── tests/                # atomic pytest suites: unit, falsifiability/invariance, viz, and 38-notebook hygiene
-└── myst.yml              # Jupyter Book 2 / MyST 43-page online textbook configuration
+├── notebooks/        # 19 executed chapter notebooks (.ipynb)
+├── solutions/        # 19 executed worked-solution notebooks (.ipynb, 57 solved exercises)
+├── src/engstat/      # Lightweight NumPy/SciPy statistical package + bundled NIST datasets
+├── docs/             # Study guide, plain-English glossary, theory appendix, 197-check report, references
+├── showcase/         # Gallery/animation script (make_gallery.py) + interactive Streamlit calculator (app.py)
+├── tests/            # Automated unit, edge-case, plotting, and notebook verification tests
+└── myst.yml          # Online textbook configuration (https://ktwyw.github.io/engstat/)
 ```
 
----
+### Installation Options
 
-## Installation
-
-Requires Python 3.10 or later.
+Requires Python 3.10 or newer:
 
 ```bash
-pip install -e .                 # minimal NumPy + SciPy statistical core only
-pip install -e ".[viz]"          # plus Matplotlib publication plotting
-pip install -e ".[notebooks]"    # plus pandas, Pillow, and JupyterLab execution tools
-pip install -e ".[apps]"         # plus Streamlit interactive calculator (streamlit run showcase/app.py)
-pip install -e ".[dev,book]"     # plus pytest, ruff, statsmodels, and Jupyter Book 2 (MyST)
-pytest -W error -q
-python docs/validate.py --check
+pip install -e .                 # minimal NumPy + SciPy library only
+pip install -e ".[viz]"          # plus Matplotlib plotting helpers
+pip install -e ".[notebooks]"    # plus pandas, Pillow, and JupyterLab for all 38 notebooks
+pip install -e ".[apps]"         # plus interactive Streamlit calculator (streamlit run showcase/app.py)
+pip install -e ".[dev,book]"     # plus pytest, ruff, statsmodels, and Jupyter Book 2
 ```
-
----
-
-## Scope and Limitations
-
-- **Balanced fixed-effects ANOVA and crossed Gauge R&R.** `anova.two_way` and `msa.gauge_rr` require balanced replicate counts per cell so orthogonal sums of squares and Cornfield–Tukey variance components remain exact; unbalanced mixed-effects designs, split-plots, BIBDs, and Scheffé mixture experiments are developed in [`engdoe`](https://github.com/ktwyw/engdoe).
-- **Parametric tail sensitivity in capability and variables sampling.** High-conformance ppm estimates (`spc.capability`, `spc.capability_nonnormal`) and variables $k$ plans (`sampling.design_variables`) extrapolate distributional tails; Chapter 17 quantifies sensitivity across Weibull, lognormal, and Box–Cox models and pairs point indices with nonparametric bootstrap intervals.
-- **First-order GUM vs. strongly curved measurement equations.** `uncertainty.propagate` linearizes $y = f(\mathbf{x})$ locally (issuing warnings when first-order sensitivities vanish at an extremum or when finite degrees of freedom are combined with correlated inputs); curved or asymmetric models should be cross-checked with `uncertainty.monte_carlo` (JCGM 101, Chapter 14) or [`error-analysis`](https://github.com/ktwyw/error-analysis).
 
 ---
 
 ## Companion Open Textbooks
 
-- [`engdoe`](https://github.com/ktwyw/engdoe) — Design of Experiments from Scratch in Pure NumPy (20 chapters + 20 worked solutions).
-- [`engregress`](https://github.com/ktwyw/engregress) and [`error-analysis`](https://github.com/ktwyw/error-analysis) — Regression Analysis from Scratch (OLS, robust, GLM, mixed, PLS, Bayesian) and Multi-Disciplinary Error Analysis.
-- [`engstoch`](https://github.com/ktwyw/engstoch) and [`engbayesopt`](https://github.com/ktwyw/engbayesopt) — Stochastic Processes, Monte Carlo Simulation, and Bayesian Optimization.
-- [`numerical-methods-101`](https://github.com/ktwyw/numerical-methods-101), [`engmath`](https://github.com/ktwyw/engmath), and [`engnumeric`](https://github.com/ktwyw/engnumeric) — Elementary, Applied, and Pure-NumPy Numerical Computing Series.
-- [`rheology-constitutive-laws`](https://github.com/ktwyw/rheology-constitutive-laws), [`rheometry-by-computing`](https://github.com/ktwyw/rheometry-by-computing), [`rheology-complex-fluids`](https://github.com/ktwyw/rheology-complex-fluids), [`computational-rheology-fundamentals`](https://github.com/ktwyw/computational-rheology-fundamentals), [`computational-rheology-applied`](https://github.com/ktwyw/computational-rheology-applied), and [`computational-rheology-advanced`](https://github.com/ktwyw/computational-rheology-advanced) — Computational Rheology and Macosko Companion Trilogies.
+- [`numerical-methods-101`](https://github.com/ktwyw/numerical-methods-101), [`engmath`](https://github.com/ktwyw/engmath), and [`engnumeric`](https://github.com/ktwyw/engnumeric) — Elementary, Applied, and From-Scratch Numerical Methods in Python.
+- [`engdoe`](https://github.com/ktwyw/engdoe), [`engregress`](https://github.com/ktwyw/engregress), and [`error-analysis`](https://github.com/ktwyw/error-analysis) — Dedicated follow-on courses in Design of Experiments, Regression Modeling, and Multi-Disciplinary Error Analysis.
+- [`engstoch`](https://github.com/ktwyw/engstoch) and [`engbayesopt`](https://github.com/ktwyw/engbayesopt) — Stochastic Simulation and Bayesian Optimization in Python.
+- [`rheology-constitutive-laws`](https://github.com/ktwyw/rheology-constitutive-laws), [`rheometry-by-computing`](https://github.com/ktwyw/rheometry-by-computing), [`rheology-complex-fluids`](https://github.com/ktwyw/rheology-complex-fluids), [`computational-rheology-fundamentals`](https://github.com/ktwyw/computational-rheology-fundamentals), [`computational-rheology-applied`](https://github.com/ktwyw/computational-rheology-applied), and [`computational-rheology-advanced`](https://github.com/ktwyw/computational-rheology-advanced) — Computational Rheology Open-Book Series.
 
 ---
 
-## Author
+## Author, Citation, and License
 
-Yanwei Wang · School of Engineering, Nazarbayev University, Astana, Kazakhstan  
+**Yanwei Wang** · School of Engineering, Nazarbayev University, Astana, Kazakhstan  
 [wangyanwei@gmail.com](mailto:wangyanwei@gmail.com) · [NU Researcher Profile](https://research.nu.edu.kz/en/persons/yanwei-wang/) · ORCID [0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833) · GitHub [@ktwyw](https://github.com/ktwyw)
 
----
-
-## Citing
-
-If you use this book or `engstat` in teaching or research, please cite it via [`CITATION.cff`](CITATION.cff):
+If you use this book or `engstat` in teaching or research, please cite [`CITATION.cff`](CITATION.cff):
 
 ```bibtex
 @software{Wang2026engstat,
   author  = {Wang, Yanwei},
   title   = {Engineering Statistics in Python --- Learning by Computing},
-  version = {1.0.0},
+  version = {1.1.0},
   year    = {2026},
   url     = {https://github.com/ktwyw/engstat}
 }
 ```
 
----
-
-## License
-
-- **Code** (`src/engstat/*.py`, `tests/`, `tools/`, `showcase/`, notebook/solution generators): [MIT License](LICENSE).
-- **Original text, figures, animations, notebook outputs, and `[SYNTHETIC TEACHING DATASET]` CSVs**: [CC BY 4.0](DATA_LICENSE.md); bundled archival NIST StRD files are public domain and third-party benchmark vectors remain under their original sources (see [`DATA_LICENSE.md`](DATA_LICENSE.md)).
+- **Code** (`src/engstat/`, `tests/`, `tools/`, `showcase/`, notebook/solution builders): [MIT License](LICENSE).
+- **Text, figures, animations, notebook outputs, and synthetic teaching CSVs**: [CC BY 4.0](DATA_LICENSE.md); bundled archival NIST datasets are public domain (see [`DATA_LICENSE.md`](DATA_LICENSE.md)).

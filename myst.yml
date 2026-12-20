@@ -2,8 +2,8 @@ version: 1
 project:
   id: engstat-learning-by-computing-2026
   title: "Engineering Statistics in Python"
-  subtitle: "Statistical Inference, Experimental Design, Quality Control, Reliability, and Measurement Uncertainty — Learning by Computing"
-  description: "An open textbook of 38 executed Jupyter notebooks (19 chapters and 19 worked-solution tutorials covering 57 exercises) paired with engstat, a validated NumPy/SciPy engineering statistics library benchmarked against certified NIST StRD measurements, published tables, and statsmodels."
+  subtitle: "From Everyday Lab Measurements to Defensible Engineering Decisions — Learned Step by Step in Python"
+  description: "An open textbook of 38 executed Jupyter notebooks (19 chapters and 19 worked-solution tutorials covering 57 exercises) paired with engstat, a NumPy/SciPy engineering statistics library verified against NIST reference datasets and published tables."
   authors:
     - name: Yanwei Wang
       email: wangyanwei@gmail.com
@@ -38,102 +38,102 @@ project:
   toc:
     - file: docs/intro.md
       title: Overview & Study Guide
-    - title: "Part I · Exploratory Data, Distributions & Statistical Intervals"
+    - title: "Part I · Summarizing Data, Distributions & Intervals"
       children:
         - file: notebooks/00_python_numpy_pandas.ipynb
           title: "00 · Python, NumPy, and pandas for Engineering Data"
         - file: notebooks/01_describing_data.ipynb
-          title: "01 · Robust Summaries, Outlier Screening, and Normality"
+          title: "01 · Summarizing Data, Outliers, and Bell-Curve Checks"
         - file: notebooks/02_distributions.ipynb
-          title: "02 · Engineering Distributions and the Central Limit Theorem"
+          title: "02 · Common Distributions and Why Averages Become Normal"
         - file: notebooks/03_confidence_and_tolerance_intervals.ipynb
-          title: "03 · Confidence, Prediction, and Exact Tolerance Intervals"
+          title: "03 · Confidence, Prediction, and Tolerance Intervals"
         - file: notebooks/04_bootstrap.ipynb
-          title: "04 · Nonparametric and BCa Bootstrap Inference"
-    - title: "Part II · Hypothesis Testing, Equivalence, Regression & Calibration"
+          title: "04 · Bootstrap Intervals When Formulas Fall Short"
+    - title: "Part II · Comparing Groups, Fitting Lines & Calibrating Sensors"
       children:
         - file: notebooks/05_hypothesis_tests.ipynb
-          title: "05 · Parametric and Nonparametric Hypothesis Tests"
+          title: "05 · Comparing Groups with Hypothesis Tests"
         - file: notebooks/06_power_and_equivalence.ipynb
-          title: "06 · Statistical Power, Sample Size, and TOST Equivalence"
+          title: "06 · Sample Size, Power, and Proving Equivalence"
         - file: notebooks/07_linear_regression.ipynb
-          title: "07 · Linear Regression, Collinearity, and Influence Diagnostics"
+          title: "07 · Fitting Lines and Checking Regression Diagnostics"
         - file: notebooks/08_calibration_and_nonlinear.ipynb
-          title: "08 · Analytical Calibration, Inverse Prediction, and Nonlinear Fits"
-    - title: "Part III · Analysis of Variance & Design of Experiments"
+          title: "08 · Sensor Calibration and Nonlinear Curve Fitting"
+    - title: "Part III · Comparing Many Groups & Designing Experiments"
       children:
         - file: notebooks/09_anova.ipynb
-          title: "09 · One-Way and Two-Way ANOVA with Tukey–Kramer Comparisons"
+          title: "09 · Comparing Three or More Groups (ANOVA)"
         - file: notebooks/10_design_of_experiments.ipynb
-          title: "10 · Factorial Screening, Lenth's Method, and Response Surfaces"
-    - title: "Part IV · Statistical Process Control, Capability, MSA & Sampling"
+          title: "10 · Designing Experiments: Factorials and Response Surfaces"
+    - title: "Part IV · Process Control, Gauge R&R, Reliability & Uncertainty"
       children:
         - file: notebooks/11_spc_and_capability.ipynb
-          title: "11 · Shewhart, EWMA, CUSUM Control Charts, and Capability"
+          title: "11 · Control Charts and Process Capability"
         - file: notebooks/12_measurement_systems.ipynb
-          title: "12 · Measurement System Analysis and Crossed Gauge R&R"
-        - file: notebooks/16_acceptance_sampling.ipynb
-          title: "16 · Attribute and Variables Acceptance Sampling Plans"
-        - file: notebooks/17_non_normal_capability.ipynb
-          title: "17 · Process Capability for Skewed and Non-Normal Data"
-        - file: notebooks/18_attribute_agreement.ipynb
-          title: "18 · Attribute Agreement, Repeatability, and Kappa Statistics"
-    - title: "Part V · Reliability, Measurement Uncertainty & Data QA/QC"
-      children:
+          title: "12 · Gauge R&R: Separating Part Scatter from Instrument Noise"
         - file: notebooks/13_reliability.ipynb
-          title: "13 · Censored Weibull Life Analysis, Kaplan–Meier, and MTBF"
+          title: "13 · Reliability and Lifetimes with Unfailed Survivors"
         - file: notebooks/14_measurement_uncertainty.ipynb
-          title: "14 · GUM Error Propagation and JCGM 101 Monte Carlo Budgets"
+          title: "14 · Propagating Measurement Uncertainty Through Formulas"
         - file: notebooks/15_messy_data_to_decision.ipynb
-          title: "15 · Capstone: From Messy Supplier Certificates to a Decision"
+          title: "15 · Putting It Together: From Messy Lab Sheet to Decision"
+    - title: "Part V · Lot Sampling, Skewed Capability & Pass/Fail Inspection"
+      children:
+        - file: notebooks/16_acceptance_sampling.ipynb
+          title: "16 · Lot Acceptance Sampling Plans"
+        - file: notebooks/17_non_normal_capability.ipynb
+          title: "17 · Process Capability When Data Are Skewed"
+        - file: notebooks/18_attribute_agreement.ipynb
+          title: "18 · Pass/Fail Inspector Agreement"
     - title: "Worked Solutions (Chapters 00–18)"
       children:
         - file: solutions/00_solutions.ipynb
           title: "S00 · Solutions: Python, NumPy & pandas"
         - file: solutions/01_solutions.ipynb
-          title: "S01 · Solutions: Describing & Checking Data"
+          title: "S01 · Solutions: Summarizing Data & Outliers"
         - file: solutions/02_solutions.ipynb
           title: "S02 · Solutions: Distributions & CLT"
         - file: solutions/03_solutions.ipynb
           title: "S03 · Solutions: Confidence & Tolerance Intervals"
         - file: solutions/04_solutions.ipynb
-          title: "S04 · Solutions: Bootstrap Inference"
+          title: "S04 · Solutions: Bootstrap Intervals"
         - file: solutions/05_solutions.ipynb
           title: "S05 · Solutions: Hypothesis Tests"
         - file: solutions/06_solutions.ipynb
-          title: "S06 · Solutions: Power, Sample Size & TOST"
+          title: "S06 · Solutions: Sample Size, Power & Equivalence"
         - file: solutions/07_solutions.ipynb
           title: "S07 · Solutions: Linear Regression & Diagnostics"
         - file: solutions/08_solutions.ipynb
-          title: "S08 · Solutions: Calibration & Nonlinear Models"
+          title: "S08 · Solutions: Sensor Calibration & Nonlinear Fits"
         - file: solutions/09_solutions.ipynb
           title: "S09 · Solutions: One-Way & Two-Way ANOVA"
         - file: solutions/10_solutions.ipynb
-          title: "S10 · Solutions: Design of Experiments"
+          title: "S10 · Solutions: Designing Experiments"
         - file: solutions/11_solutions.ipynb
-          title: "S11 · Solutions: SPC & Process Capability"
+          title: "S11 · Solutions: Control Charts & Capability"
         - file: solutions/12_solutions.ipynb
           title: "S12 · Solutions: Gauge R&R"
         - file: solutions/13_solutions.ipynb
-          title: "S13 · Solutions: Reliability & Censored Life Data"
+          title: "S13 · Solutions: Reliability & Unfailed Survivors"
         - file: solutions/14_solutions.ipynb
-          title: "S14 · Solutions: GUM & Monte Carlo Uncertainty"
+          title: "S14 · Solutions: Measurement Uncertainty"
         - file: solutions/15_solutions.ipynb
-          title: "S15 · Solutions: Messy Certificates to Decision"
+          title: "S15 · Solutions: Messy Lab Sheet to Decision"
         - file: solutions/16_solutions.ipynb
-          title: "S16 · Solutions: Acceptance Sampling"
+          title: "S16 · Solutions: Lot Acceptance Sampling"
         - file: solutions/17_solutions.ipynb
-          title: "S17 · Solutions: Non-Normal Capability"
+          title: "S17 · Solutions: Skewed Capability"
         - file: solutions/18_solutions.ipynb
-          title: "S18 · Solutions: Attribute Agreement"
+          title: "S18 · Solutions: Pass/Fail Inspector Agreement"
     - title: "Reference Appendices"
       children:
         - file: docs/notation.md
-          title: Notation, Units & Metrological Conventions
+          title: Glossary, Notation & Conventions
         - file: docs/THEORY.md
           title: Mathematical Formulations & Algorithms
         - file: docs/VALIDATION.md
-          title: Stratified Reference Validation Report
+          title: Reference Validation Report (197 Checks)
         - file: docs/references.md
           title: Bibliography & Primary Sources
 site:

@@ -217,7 +217,7 @@ def test_myst_toc_visuals_and_author_metadata():
     yaml = pytest.importorskip("yaml")
     import engstat
 
-    assert engstat.__version__ == "1.0.0"
+    assert engstat.__version__ == "1.1.0"
 
     myst = yaml.safe_load((ROOT / "myst.yml").read_text(encoding="utf-8"))
     proj = myst["project"]
@@ -257,6 +257,6 @@ def test_myst_toc_visuals_and_author_metadata():
         assert p.exists() and p.stat().st_size > 10_000, f"Missing or empty asset: {img}"
 
     cff = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
-    assert str(cff["version"]) == "1.0.0"
+    assert str(cff["version"]) == "1.1.0"
     assert cff["license"] == ["MIT", "CC-BY-4.0"]
     assert "School of Engineering, Nazarbayev University" in cff["authors"][0]["affiliation"]

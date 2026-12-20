@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 (2026-12-20)
+
+Pedagogical clarity and book-organization release focused on making the textbook and documentation approachable from first principles while preserving all 197 reference checks and numerical guarantees.
+
+- **Redesigned `README.md`, `docs/intro.md`, `docs/notation.md`, and `myst.yml`:**
+  - Reorganized `README.md` and `docs/intro.md` around concrete everyday engineering questions (*"Which Chapter Answers My Question?"*, visual intuition animations up front, a 10-chapter First-Course reading path, and five concise Python Quick Start examples).
+  - Added a **Plain-English Glossary of Core Terms** (*population vs. sample*, *mean vs. median*, *standard deviation vs. standard error*, *degrees of freedom*, *honest interpretation of p-values*, *confidence vs. prediction vs. tolerance intervals*, and *right-censoring*) at the top of `docs/notation.md`.
+  - Ordered all 19 chapters sequentially (`00` through `18`) in `myst.yml` with clear, plain-English chapter titles.
+- **Rewritten prose and step-by-step commentary across all 38 notebooks (`notebooks/`, `solutions/`):**
+  - Rewrote chapter openings, formula introductions, inline `# Step 1: ...` plain-NumPy comments, *Common Pitfalls and Watch-Outs*, *How to Read Figure* guides, Self-Check `<details>` cards, and all 57 exercise prompts and worked-solution walkthroughs to lead with physical intuition before mathematical notation.
+
 ## 1.0.0 (2026-12-20)
 
 Flagship *Learning by Computing* open-textbook, numerical-hardening, visual, bibliographic, and CI release bringing `engstat` to full parity with `engmath`, `engdoe`, `engnumeric`, `numerical-methods-101`, and the *Computational Rheology* series.
