@@ -852,20 +852,20 @@ def _reports_equivalent(current: str, expected: str) -> tuple[bool, str]:
     for lineno, (cur_ln, exp_ln) in enumerate(zip(cur_lines, exp_lines), start=1):
         if cur_ln == exp_ln:
             continue
-        cur_parts = [p.strip() for p in cur_ln.split("|")]
-        exp_parts = [p.strip() for p in exp_ln.split("|")]
+        cur_parts = [p.strip() for p in cur_ln.rsplit("|", 5)]
+        exp_parts = [p.strip() for p in exp_ln.rsplit("|", 5)]
         if (
-            len(cur_parts) == 7
-            and len(exp_parts) == 7
-            and cur_parts[0] == ""
-            and cur_parts[6] == ""
-            and cur_parts[5] in ("pass", "**FAIL**")
-            and cur_parts[:3] == exp_parts[:3]
-            and cur_parts[5] == exp_parts[5]
+            len(cur_parts) == 6
+            and len(exp_parts) == 6
+            and cur_ln.lstrip().startswith("|")
+            and cur_parts[5] == ""
+            and cur_parts[4] in ("pass", "**FAIL**")
+            and cur_parts[:2] == exp_parts[:2]
+            and cur_parts[4] == exp_parts[4]
         ):
             try:
-                c_cur, e_cur = float(cur_parts[3]), float(cur_parts[4])
-                c_exp, e_exp = float(exp_parts[3]), float(exp_parts[4])
+                c_cur, e_cur = float(cur_parts[2]), float(cur_parts[3])
+                c_exp, e_exp = float(exp_parts[2]), float(exp_parts[3])
             except ValueError:
                 return False, f"line {lineno} non-numeric table value:\n  current : {cur_ln}\n  expected: {exp_ln}"
             if np.isclose(c_cur, c_exp, rtol=1e-7, atol=1e-11, equal_nan=True) and np.isclose(
