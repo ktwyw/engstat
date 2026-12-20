@@ -19,6 +19,14 @@ from scipy import optimize, stats
 
 from ._common import _reject_bool_complex, as_int_param, as_real_float, check_alpha
 
+__all__ = [
+    "SamplingPlan",
+    "VariablesPlan",
+    "design_single",
+    "design_variables",
+    "oc_attributes",
+]
+
 
 def _as_prob(p, name: str = "p") -> np.ndarray:
     raw = np.asarray(p)
@@ -153,8 +161,12 @@ class SamplingPlan:
             return float(aoq_vals[idx]), float(grid[idx])
         return best_aoq, best_p
 
+    def summary(self) -> str:
+        lot_part = f" (lot_size = {self.lot_size})" if self.lot_size is not None else ""
+        return f"single sampling plan: inspect n = {self.n}, accept if at most c = {self.c} defective{lot_part}"
+
     def __str__(self) -> str:
-        return f"single sampling plan: inspect n = {self.n}, accept if at most c = {self.c} defective"
+        return self.summary()
 
 
 def design_single(
@@ -221,9 +233,12 @@ class VariablesPlan:
                 out[mid] = stats.nct.sf(self.k * sq, self.n - 1, zp * sq)
         return out if out.ndim else float(out)
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         sd = "known sigma" if self.sigma_known else "sample standard deviation"
         return f"variables plan ({sd}): measure n = {self.n}, accept if (limit distance)/sd >= k = {self.k:.4f}"
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _nct_k_for_pa(n: int, zp: float, target_pa: float, k_seed: float) -> float:

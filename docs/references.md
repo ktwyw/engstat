@@ -57,7 +57,7 @@ Every statistical estimator, quadrature formula, archival dataset, and engineeri
 53. **Misra, D. N.** (1978). *Dental Research Monomolecular Adsorption Study* (NIST StRD `Misra1a` nonlinear regression dataset). National Bureau of Standards, Gaithersburg, MD.
 54. **Montgomery, D. C.** (2017). *Design and Analysis of Experiments* (9th ed.). Wiley. ISBN 978-1-119-11347-8.
 55. **Montgomery, D. C.** (2019). *Introduction to Statistical Quality Control* (8th ed.). Wiley. ISBN 978-1-119-39930-8.
-56. **NIST/ITL** (1998). *Statistical Reference Datasets (StRD) Archive* (`Longley`, `Misra1a`, `SiRstv`, `AtmWtAg`, `Norris`, `Chwirut2`). National Institute of Standards and Technology. https://www.itl.nist.gov/div898/strd/
+56. **NIST/ITL** (1998). *Statistical Reference Datasets (StRD) Archive* (`Longley`; `Misra1a`; `SiRstv` silicon wafer resistivity by J. Ehrstein & M. C. Croarkin; `AtmWtAg`; `Norris` ozone-monitor calibration by J. Norris; `Chwirut2`). National Institute of Standards and Technology. https://www.itl.nist.gov/div898/strd/
 57. **NIST/SEMATECH** (2012). *e-Handbook of Statistical Methods*. National Institute of Standards and Technology. https://doi.org/10.18434/M32189
 58. **Odeh, R. E., & Owen, D. B.** (1980). *Tables for Normal Tolerance Limits, Sampling Plans, and Screening*. Marcel Dekker. ISBN 978-0-8247-6944-4.
 59. **Page, E. S.** (1954). Continuous inspection schemes. *Biometrika*, **41**(1/2), 100–115. https://doi.org/10.1093/biomet/41.1-2.100
@@ -68,10 +68,11 @@ Every statistical estimator, quadrature formula, archival dataset, and engineeri
 64. **Schuirmann, D. J.** (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics*, **15**(6), 657–680. https://doi.org/10.1007/BF01068419
 65. **Shapiro, S. S., & Wilk, M. B.** (1965). An analysis of variance test for normality (complete samples). *Biometrika*, **52**(3/4), 591–611. https://doi.org/10.1093/biomet/52.3-4.591
 66. **Shewhart, W. A.** (1931). *Economic Control of Quality of Manufactured Product*. D. Van Nostrand, New York.
-67. **Tukey, J. W.** (1949). Comparing individual means in the analysis of variance. *Biometrics*, **5**(2), 99–114. https://doi.org/10.2307/3001913
-68. **Wallis, W. A.** (1947). Use of variables in acceptance inspection for percent defective. In C. Eisenhart, M. W. Hastay, & W. A. Wallis (Eds.), *Selected Techniques of Statistical Analysis for Scientific and Industrial Research and Production and Management Engineering* (Ch. 1, pp. 3–93). McGraw-Hill.
-69. **Weibull, W.** (1951). A statistical distribution function of wide applicability. *Journal of Applied Mechanics*, **18**(3), 293–297. https://doi.org/10.1115/1.4010337
-70. **Welch, B. L.** (1947). The generalization of 'Student's' problem when several different population variances are involved. *Biometrika*, **34**(1/2), 28–35. https://doi.org/10.1093/biomet/34.1-2.28
-71. **Western Electric Company** (1956). *Statistical Quality Control Handbook*. Western Electric Co., Indianapolis, IN.
-72. **Wilcoxon, F.** (1945). Individual comparisons by ranking methods. *Biometrics Bulletin*, **1**(6), 80–83. https://doi.org/10.2307/3001968
-73. **Wilson, E. B.** (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, **22**(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
+67. **Siegmund, D.** (1985). *Sequential Analysis: Tests and Confidence Intervals*. Springer. https://doi.org/10.1007/978-1-4757-1862-1
+68. **Tukey, J. W.** (1949). Comparing individual means in the analysis of variance. *Biometrics*, **5**(2), 99–114. https://doi.org/10.2307/3001913
+69. **Wallis, W. A.** (1947). Use of variables in acceptance inspection for percent defective. In C. Eisenhart, M. W. Hastay, & W. A. Wallis (Eds.), *Selected Techniques of Statistical Analysis for Scientific and Industrial Research and Production and Management Engineering* (Ch. 1, pp. 3–93). McGraw-Hill.
+70. **Weibull, W.** (1951). A statistical distribution function of wide applicability. *Journal of Applied Mechanics*, **18**(3), 293–297. https://doi.org/10.1115/1.4010337
+71. **Welch, B. L.** (1947). The generalization of 'Student's' problem when several different population variances are involved. *Biometrika*, **34**(1/2), 28–35. https://doi.org/10.1093/biomet/34.1-2.28
+72. **Western Electric Company** (1956). *Statistical Quality Control Handbook*. Western Electric Co., Indianapolis, IN.
+73. **Wilcoxon, F.** (1945). Individual comparisons by ranking methods. *Biometrics Bulletin*, **1**(6), 80–83. https://doi.org/10.2307/3001968
+74. **Wilson, E. B.** (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, **22**(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953

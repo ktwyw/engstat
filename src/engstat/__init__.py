@@ -37,9 +37,9 @@ from . import (
     uncertainty,
 )
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
-_PLOTTING_HELPERS = {"figure", "palette", "panel_label", "set_plot_style", "slope_triangle"}
+_PLOTTING_HELPERS = {"figure", "palette", "panel_label", "set_plot_style", "slope_triangle", "use_style"}
 
 __all__ = [
     "__version__",
@@ -61,6 +61,7 @@ __all__ = [
     "slope_triangle",
     "spc",
     "uncertainty",
+    "use_style",
     "viz",
 ]
 

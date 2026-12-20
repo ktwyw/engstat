@@ -12,6 +12,15 @@ from scipy import stats
 
 from ._common import _reject_bool_complex, as_2d, as_int_param, as_real_float, check_conf, table
 
+__all__ = [
+    "AttributeAgreement",
+    "GaugeRR",
+    "attribute_agreement",
+    "cohen_kappa",
+    "fleiss_kappa",
+    "gauge_rr",
+]
+
 _NDC_INFINITE_SENTINEL = 1_000_000_000
 
 
@@ -22,40 +31,49 @@ class GaugeRR:
     interaction_pooled: bool
     tolerance: float | None
     sigma_mult: float = 6.0
+    _u_variance: dict = field(default_factory=dict, repr=False)
+    _scale: float = field(default=1.0, repr=False)
 
     @property
     def sd(self) -> dict:
+        if self._u_variance:
+            return {k: float(self._scale * np.sqrt(self._u_variance[k])) for k in self.variance}
         return {k: float(np.sqrt(v)) for k, v in self.variance.items()}
 
     @property
     def study_var(self) -> dict:
-        return {k: float(self.sigma_mult * np.sqrt(v)) for k, v in self.variance.items()}
+        sds = self.sd
+        return {k: float(self.sigma_mult * sds[k]) for k in self.variance}
 
     @property
     def percent_contribution(self) -> dict:
-        tot = self.variance["total"]
+        src = self._u_variance if self._u_variance else self.variance
+        tot = src["total"]
         if tot <= 0.0:
             return {k: 0.0 for k in self.variance}
-        return {k: float(100.0 * v / tot) for k, v in self.variance.items()}
+        return {k: float(100.0 * src[k] / tot) for k in self.variance}
 
     @property
     def percent_study_var(self) -> dict:
-        tot = float(np.sqrt(self.variance["total"]))
+        src = self._u_variance if self._u_variance else self.variance
+        tot = float(np.sqrt(src["total"]))
         if tot <= 0.0:
             return {k: 0.0 for k in self.variance}
-        return {k: float(100.0 * np.sqrt(v) / tot) for k, v in self.variance.items()}
+        return {k: float(100.0 * np.sqrt(src[k]) / tot) for k in self.variance}
 
     @property
     def percent_tolerance(self) -> dict | None:
         if self.tolerance is None:
             return None
-        return {k: float(100.0 * self.sigma_mult * np.sqrt(v) / self.tolerance) for k, v in self.variance.items()}
+        sds = self.sd
+        return {k: float(100.0 * self.sigma_mult * (sds[k] / self.tolerance)) for k in self.variance}
 
     @property
     def ndc(self) -> int:
         """Number of distinct categories per AIAG MSA 4th ed.: ``max(1, floor(1.41 * sd_part / sd_grr))``."""
-        sd_part = float(np.sqrt(self.variance["part"]))
-        sd_grr = float(np.sqrt(self.variance["gauge R&R"]))
+        src = self._u_variance if self._u_variance else self.variance
+        sd_part = float(np.sqrt(src["part"]))
+        sd_grr = float(np.sqrt(src["gauge R&R"]))
         if sd_part <= 0.0:
             return 1
         if sd_grr <= 0.0:
@@ -70,7 +88,7 @@ class GaugeRR:
             return "marginal (10-30 %): may be acceptable depending on the application"
         return "unacceptable (> 30 %): improve the measurement system"
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         order = ["gauge R&R", "repeatability", "reproducibility", "operator", "operator x part", "part", "total"]
         tol = self.percent_tolerance
         rows = [
@@ -90,6 +108,9 @@ class GaugeRR:
             + table(["component", "variance", "% contribution", "% study var", "% tolerance"], rows)
             + f"\n\nndc = {self.ndc};  measurement system: {self.verdict()}"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _f_test(ms_num: float, df_num: int, ms_den: float, df_den: int) -> tuple[float, float]:
@@ -135,63 +156,88 @@ def gauge_rr(
         raise ValueError("sigma_mult must be positive.")
 
     p, o, r = y.shape
-    grand = float(y.mean())
-    ss_p = float(o * r * ((y.mean(axis=(1, 2)) - grand) ** 2).sum())
-    ss_o = float(p * r * ((y.mean(axis=(0, 2)) - grand) ** 2).sum())
-    cell = y.mean(axis=2)
-    ss_po = max(0.0, float(r * ((cell - grand) ** 2).sum()) - ss_p - ss_o)
-    ss_e = float(((y - cell[:, :, None]) ** 2).sum())
-
     df_p, df_o, df_po, df_e = p - 1, o - 1, (p - 1) * (o - 1), p * o * (r - 1)
-    ms_p, ms_o, ms_po, ms_e = ss_p / df_p, ss_o / df_o, ss_po / df_po, ss_e / df_e
 
-    if ms_e <= 0.0:
-        if ms_po <= 0.0:
+    shift = float(np.median(y))
+    y_shifted = y - shift
+    scale = float(np.max(np.abs(y_shifted)))
+    if scale == 0.0:
+        u_ss_p = u_ss_o = u_ss_po = u_ss_e = 0.0
+    else:
+        u = y_shifted / scale
+        grand = float(u.mean())
+        part_mean = u.mean(axis=(1, 2))
+        op_mean = u.mean(axis=(0, 2))
+        cell = u.mean(axis=2)
+        u_ss_p = float(o * r * np.sum((part_mean - grand) ** 2))
+        u_ss_o = float(p * r * np.sum((op_mean - grand) ** 2))
+        u_ss_po = float(r * np.sum((cell - part_mean[:, None] - op_mean[None, :] + grand) ** 2))
+        u_ss_e = float(np.sum((u - cell[:, :, None]) ** 2))
+
+    u_ms_p, u_ms_o, u_ms_po, u_ms_e = u_ss_p / df_p, u_ss_o / df_o, u_ss_po / df_po, u_ss_e / df_e
+
+    if u_ms_e <= 0.0 or scale == 0.0:
+        if u_ms_po <= 0.0 or scale == 0.0:
             f_po, p_po = float("nan"), 1.0
         else:
             f_po, p_po = float("inf"), 0.0
     else:
-        f_po = float(ms_po / ms_e)
+        f_po = float(u_ms_po / u_ms_e)
         p_po = float(stats.f.sf(f_po, df_po, df_e))
+
+    def _to_orig(u_val: float) -> float:
+        if scale == 0.0:
+            return 0.0
+        with np.errstate(over="ignore", under="ignore"):
+            return float((u_val * scale) * scale)
+
+    ss_p, ss_o, ss_po, ss_e = _to_orig(u_ss_p), _to_orig(u_ss_o), _to_orig(u_ss_po), _to_orig(u_ss_e)
+    ms_p, ms_o, ms_po, ms_e = _to_orig(u_ms_p), _to_orig(u_ms_o), _to_orig(u_ms_po), _to_orig(u_ms_e)
 
     pooled = bool(p_po > pa)
     if pooled:
-        ms_e2 = (ss_po + ss_e) / (df_po + df_e)
+        u_ss_e2 = u_ss_po + u_ss_e
         df_e2 = df_po + df_e
-        f_p, p_p = _f_test(ms_p, df_p, ms_e2, df_e2)
-        f_o, p_o = _f_test(ms_o, df_o, ms_e2, df_e2)
+        u_ms_e2 = u_ss_e2 / df_e2
+        ss_e2, ms_e2 = _to_orig(u_ss_e2), _to_orig(u_ms_e2)
+        f_p, p_p = _f_test(u_ms_p, df_p, u_ms_e2, df_e2)
+        f_o, p_o = _f_test(u_ms_o, df_o, u_ms_e2, df_e2)
         rows = [
             ("Part", df_p, ss_p, ms_p, f_p, p_p),
             ("Operator", df_o, ss_o, ms_o, f_o, p_o),
-            ("Repeatability", df_e2, ss_po + ss_e, ms_e2, np.nan, np.nan),
+            ("Repeatability", df_e2, ss_e2, ms_e2, np.nan, np.nan),
         ]
-        var_rep = ms_e2
-        var_op = max(0.0, (ms_o - ms_e2) / (p * r))
-        var_po = 0.0
-        var_part = max(0.0, (ms_p - ms_e2) / (o * r))
+        u_var_rep = u_ms_e2
+        u_var_op = max(0.0, (u_ms_o - u_ms_e2) / (p * r))
+        u_var_po = 0.0
+        u_var_part = max(0.0, (u_ms_p - u_ms_e2) / (o * r))
     else:
-        f_p, p_p = _f_test(ms_p, df_p, ms_po, df_po)
-        f_o, p_o = _f_test(ms_o, df_o, ms_po, df_po)
+        f_p, p_p = _f_test(u_ms_p, df_p, u_ms_po, df_po)
+        f_o, p_o = _f_test(u_ms_o, df_o, u_ms_po, df_po)
         rows = [
             ("Part", df_p, ss_p, ms_p, f_p, p_p),
             ("Operator", df_o, ss_o, ms_o, f_o, p_o),
             ("Operator x Part", df_po, ss_po, ms_po, f_po, p_po),
             ("Repeatability", df_e, ss_e, ms_e, np.nan, np.nan),
         ]
-        var_rep = ms_e
-        var_po = max(0.0, (ms_po - ms_e) / r)
-        var_op = max(0.0, (ms_o - ms_po) / (p * r))
-        var_part = max(0.0, (ms_p - ms_po) / (o * r))
+        u_var_rep = u_ms_e
+        u_var_po = max(0.0, (u_ms_po - u_ms_e) / r)
+        u_var_op = max(0.0, (u_ms_o - u_ms_po) / (p * r))
+        u_var_part = max(0.0, (u_ms_p - u_ms_po) / (o * r))
 
-    rows.append(("Total", p * o * r - 1, float(((y - grand) ** 2).sum()), np.nan, np.nan, np.nan))
-    var: dict[str, float] = {"repeatability": float(var_rep), "operator": float(var_op)}
+    u_ss_tot = u_ss_p + u_ss_o + u_ss_po + u_ss_e
+    rows.append(("Total", p * o * r - 1, _to_orig(u_ss_tot), np.nan, np.nan, np.nan))
+
+    u_var: dict[str, float] = {"repeatability": float(u_var_rep), "operator": float(u_var_op)}
     if not pooled:
-        var["operator x part"] = float(var_po)
-    var["reproducibility"] = float(var_op + var_po)
-    var["gauge R&R"] = float(var_rep + var_op + var_po)
-    var["part"] = float(var_part)
-    var["total"] = float(var["gauge R&R"] + var_part)
-    return GaugeRR(rows, var, pooled, tol_f, sigma_mult=sm_f)
+        u_var["operator x part"] = float(u_var_po)
+    u_var["reproducibility"] = float(u_var_op + u_var_po)
+    u_var["gauge R&R"] = float(u_var_rep + u_var_op + u_var_po)
+    u_var["part"] = float(u_var_part)
+    u_var["total"] = float(u_var["gauge R&R"] + u_var_part)
+
+    var = {k: _to_orig(v) for k, v in u_var.items()}
+    return GaugeRR(rows, var, pooled, tol_f, sigma_mult=sm_f, _u_variance=u_var, _scale=scale)
 
 
 # ---------------------------------------------------------------------------- attribute agreement
@@ -264,9 +310,11 @@ class AttributeAgreement:
     vs_standard: list = field(default_factory=list)
     between: tuple = ()
     all_vs_standard: tuple = ()
+    conf: float = 0.95
 
-    def __str__(self) -> str:
-        head = ["appraiser", "matched", "n", "%", "95% low", "95% high", "kappa"]
+    def summary(self) -> str:
+        pct_lbl = f"{self.conf:.0%}"
+        head = ["appraiser", "matched", "n", "%", f"{pct_lbl} low", f"{pct_lbl} high", "kappa"]
         lines = ["Within appraisers (all trials agree)", table(head, self.within, ".3g")]
         if self.vs_standard:
             lines += [
@@ -284,6 +332,9 @@ class AttributeAgreement:
             m, n, pct, lo, hi = self.all_vs_standard
             lines += [f"All appraisers vs standard: {m}/{n} = {pct:.1f} % [{lo:.1f}, {hi:.1f}]"]
         return "\n".join(lines)
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def attribute_agreement(ratings, standard=None, appraisers=None, conf: float = 0.95) -> AttributeAgreement:
@@ -319,7 +370,7 @@ def attribute_agreement(ratings, standard=None, appraisers=None, conf: float = 0
 
     cats = np.unique(np.concatenate([r.ravel().astype(str)] + ([std.astype(str)] if std is not None else [])))
     rs = r.astype(str)
-    res = AttributeAgreement(names)
+    res = AttributeAgreement(names, conf=c_level)
     for j, name in enumerate(names):
         own = rs[:, j, :]
         matched = int(np.sum(np.all(own == own[:, :1], axis=1)))

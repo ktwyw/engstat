@@ -16,6 +16,14 @@ from scipy import stats
 
 from ._common import as_1d, as_real_float, table
 
+__all__ = [
+    "CANDIDATES",
+    "DistFit",
+    "comparison_table",
+    "fit_best",
+    "probability_plot_data",
+]
+
 CANDIDATES = ("norm", "lognorm", "weibull_min", "gamma", "expon", "logistic")
 _POSITIVE_DISTS = ("lognorm", "weibull_min", "gamma", "expon")
 
@@ -32,6 +40,16 @@ class DistFit:
     @property
     def dist(self):
         return getattr(stats, self.name)(*self.params)
+
+    def summary(self) -> str:
+        p_str = ", ".join(f"{float(v):.4g}" for v in self.params)
+        return (
+            f"DistFit({self.name}, params=({p_str})): "
+            f"log-lik = {self.loglik:.6g}, AIC = {self.aic:.6g}, BIC = {self.bic:.6g}, KS p = {self.ks_p:.4g}"
+        )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _get_scipy_dist(name: str):

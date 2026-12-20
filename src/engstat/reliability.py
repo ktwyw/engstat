@@ -12,7 +12,26 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import optimize, special, stats
 
-from ._common import as_1d, as_int_param, as_real_float, check_conf
+from ._common import _reject_bool_complex, as_1d, as_int_param, as_real_float, check_conf, table
+
+__all__ = [
+    "KaplanMeier",
+    "WeibullFit",
+    "adjusted_ranks",
+    "kaplan_meier",
+    "median_ranks",
+    "mtbf_ci",
+    "weibull_fit",
+]
+
+
+def _as_nonneg_time(t) -> tuple[np.ndarray, bool]:
+    raw = np.asarray(t)
+    _reject_bool_complex(raw, "t")
+    t_arr = np.asarray(raw, dtype=float)
+    if np.isnan(t_arr).any() or np.any(t_arr < 0.0):
+        raise ValueError("t must be non-negative and must not contain NaN.")
+    return t_arr, raw.ndim == 0
 
 
 def _as_failed_mask(failed, n: int) -> np.ndarray:
@@ -73,14 +92,24 @@ class WeibullFit:
     cov_log: np.ndarray | None = None
 
     def reliability(self, t):
-        return np.exp(-((np.asarray(t, dtype=float) / self.eta) ** self.beta))
+        t_arr, is_scalar = _as_nonneg_time(t)
+        with np.errstate(over="ignore"):
+            out = np.exp(-((t_arr / self.eta) ** self.beta))
+        return float(out) if is_scalar else out
 
     def cdf(self, t):
-        return 1.0 - self.reliability(t)
+        t_arr, is_scalar = _as_nonneg_time(t)
+        with np.errstate(over="ignore"):
+            out = -np.expm1(-((t_arr / self.eta) ** self.beta))
+        return float(out) if is_scalar else out
 
     def hazard(self, t):
-        t_arr = np.asarray(t, dtype=float)
-        return self.beta / self.eta * (t_arr / self.eta) ** (self.beta - 1.0)
+        t_arr, is_scalar = _as_nonneg_time(t)
+        z_val = np.inf if self.beta < 1.0 else (1.0 / self.eta if self.beta == 1.0 else 0.0)
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            h = (self.beta / self.eta) * ((t_arr / self.eta) ** (self.beta - 1.0))
+        out = np.where(t_arr == 0.0, z_val, h)
+        return float(out) if is_scalar else out
 
     def b_life(self, percent: float = 10.0) -> float:
         """Time by which ``percent`` % of units have failed (for example, ``B10`` life at ``10.0``)."""
@@ -112,7 +141,7 @@ class WeibullFit:
     def mean_life(self) -> float:
         return float(self.eta * special.gamma(1.0 + 1.0 / self.beta))
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         ci_b = f" [{self.beta_ci[0]:.4g}, {self.beta_ci[1]:.4g}]" if self.beta_ci else ""
         ci_e = f" [{self.eta_ci[0]:.4g}, {self.eta_ci[1]:.4g}]" if self.eta_ci else ""
         mode = (
@@ -128,6 +157,9 @@ class WeibullFit:
             f"  scale eta  = {self.eta:.4g}{ci_e}\n"
             f"  B10 life = {self.b_life(10):.4g}, mean life = {self.mean_life:.4g}"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def weibull_fit(times, failed=None, method: str = "mle", conf: float = 0.95) -> WeibullFit:
@@ -232,6 +264,16 @@ class KaplanMeier:
     lower: np.ndarray
     upper: np.ndarray
     at_risk: np.ndarray
+
+    def summary(self) -> str:
+        rows = [
+            (float(t), int(n_r), float(s), float(lo), float(hi))
+            for t, n_r, s, lo, hi in zip(self.time, self.at_risk, self.survival, self.lower, self.upper)
+        ]
+        return table(["time", "at_risk", "survival", "lower", "upper"], rows)
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def kaplan_meier(times, failed=None, conf: float = 0.95) -> KaplanMeier:

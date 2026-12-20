@@ -17,6 +17,17 @@ from scipy import stats
 
 from ._common import as_2d, as_int_param, as_real_float, check_conf, table
 
+__all__ = [
+    "Budget",
+    "MonteCarloResult",
+    "monte_carlo",
+    "normal",
+    "propagate",
+    "rectangular",
+    "student_t",
+    "triangular",
+]
+
 _EPS_CBRT = float(np.finfo(float).eps ** (1.0 / 3.0))
 
 
@@ -34,13 +45,16 @@ class Budget:
     U: float
     conf: float
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         rows = [(n, self.sensitivity[n], self.contribution[n], self.percent[n]) for n in self.sensitivity]
         return (
             table(["input", "sensitivity c_i", "|c_i| u(x_i)", "% of variance"], rows)
             + f"\n\ny = {self.value:.6g}, combined u = {self.u:.4g}, nu_eff = {self.dof_eff:.3g}, "
             f"k = {self.k:.3f}, U ({self.conf:.0%}) = {self.U:.4g}"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _parse_dof(val, name: str) -> float:
@@ -75,6 +89,13 @@ def propagate(
     c_level = check_conf(conf)
     if not values:
         raise ValueError("values must not be empty.")
+    extra_u = set(uncertainties) - set(values)
+    if extra_u:
+        raise ValueError(f"uncertainties contains keys not present in values: {sorted(extra_u)}.")
+    dof_map = dof or {}
+    extra_dof = set(dof_map) - set(values)
+    if extra_dof:
+        raise ValueError(f"dof contains keys not present in values: {sorted(extra_dof)}.")
     names = list(values)
     m = len(names)
     x = np.array([as_real_float(values[n], f"values[{n!r}]") for n in names], dtype=float)
@@ -85,7 +106,6 @@ def propagate(
             raise ValueError(f"uncertainties[{n!r}] must be non-negative, got {ui}.")
         u[i] = ui
 
-    dof_map = dof or {}
     nus = np.empty(m, dtype=float)
     for i, n in enumerate(names):
         raw_nu = dof_map.get(n, np.inf)
@@ -117,9 +137,7 @@ def propagate(
     y = eval_f(x)
     c = np.empty(m, dtype=float)
     for i in range(m):
-        scale = max(abs(x[i]), u[i])
-        if scale == 0.0:
-            scale = 1.0
+        scale = abs(x[i]) if x[i] != 0.0 else (u[i] if u[i] > 0.0 else 1.0)
         h = _EPS_CBRT * scale
         up, dn = x.copy(), x.copy()
         up[i] += h
@@ -229,11 +247,14 @@ class MonteCarloResult:
     conf: float
     kind: str = "shortest"
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         return (
             f"Monte Carlo ({self.samples.size:,} trials): y = {self.mean:.6g}, u = {self.u:.4g}, "
             f"{self.conf:.0%} {self.kind} coverage interval [{self.interval[0]:.6g}, {self.interval[1]:.6g}]"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def monte_carlo(

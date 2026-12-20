@@ -6,6 +6,17 @@ import numbers
 
 import numpy as np
 
+__all__ = [
+    "as_1d",
+    "as_2d",
+    "as_int_param",
+    "as_paired_1d",
+    "as_real_float",
+    "check_alpha",
+    "check_conf",
+    "table",
+]
+
 
 def _reject_bool_complex(raw: np.ndarray, name: str) -> None:
     if np.issubdtype(raw.dtype, np.bool_):

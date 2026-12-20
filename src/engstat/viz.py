@@ -28,6 +28,26 @@ PLUM = plotting.COLORS["plum"]
 INK = plotting.COLORS["ink"]
 MUTED = plotting.COLORS["muted"]
 
+__all__ = [
+    "BLUE",
+    "GREEN",
+    "INK",
+    "MUTED",
+    "OKABE_ITO",
+    "ORANGE",
+    "PLUM",
+    "RED",
+    "capability_plot",
+    "control_chart",
+    "effects_pareto",
+    "half_normal_plot",
+    "probability_plot",
+    "regression_plot",
+    "residual_plots",
+    "use_style",
+    "weibull_plot",
+]
+
 
 def use_style(kind: str = "paper") -> None:
     """Apply the flagship publication style: ``'paper'`` (journal / textbook) or ``'slides'`` (presentation)."""
@@ -50,7 +70,7 @@ def use_style(kind: str = "paper") -> None:
 
 
 def _ax(ax):
-    return ax if ax is not None else plt.subplots()[1]
+    return ax if ax is not None else plotting.figure(1, 1)[1]
 
 
 def control_chart(chart, ax=None, rules: bool = True):
@@ -99,12 +119,15 @@ def control_chart(chart, ax=None, rules: bool = True):
     return ax
 
 
-def probability_plot(x, dist: str = "norm", ax=None):
+def probability_plot(x, dist: str = "norm", ax=None, params: tuple | None = None):
     """Probability plot with least-squares reference line."""
     from .distributions import probability_plot_data
 
+    if isinstance(ax, (tuple, list)) and params is None:
+        params = tuple(ax)
+        ax = None
     ax = _ax(ax)
-    osm, osr, (slope, intercept, r) = probability_plot_data(x, dist)
+    osm, osr, (slope, intercept, r) = probability_plot_data(x, dist, params=params)
     ax.plot(osm, osr, "o", color=BLUE, ms=4.2)
     ax.plot(osm, slope * osm + intercept, color=RED, lw=1.4, label=f"r = {r:.4f}")
     ax.set_xlabel(f"Theoretical quantiles ({dist})")
@@ -124,13 +147,17 @@ def weibull_plot(times, failed=None, fit=None, ax=None):
     label = "Failures (adjusted ranks)" if (~f).any() else "Failures (median ranks)"
     ax.semilogx(tf, np.log(-np.log1p(-F)), "o", color=BLUE, ms=5.0, label=label)
     fit = fit or weibull_fit(t, f)
-    tt = np.geomspace(tf.min() / 2.0, tf.max() * 2.0, 200)
+    t_lo = max(float(tf.min()) / 2.0, fit.b_life(1.0))
+    t_hi = min(float(tf.max()) * 2.0, fit.b_life(99.0))
+    if t_lo >= t_hi:
+        t_lo, t_hi = fit.b_life(1.0), fit.b_life(99.0)
+    tt = np.geomspace(t_lo, t_hi, 200)
     ax.semilogx(
         tt,
         fit.beta * np.log(tt / fit.eta),
         color=RED,
         lw=1.6,
-        label=f"beta = {fit.beta:.2f}, eta = {fit.eta:.4g}",
+        label=rf"$\hat{{\beta}} = {fit.beta:.2f},\ \hat{{\eta}} = {fit.eta:.4g}$",
     )
     ticks = np.array([0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.632, 0.8, 0.9, 0.99])
     ax.set_yticks(np.log(-np.log1p(-ticks)))
@@ -204,8 +231,10 @@ def regression_plot(fit, x, ax=None, conf: float = 0.95, xlabel: str = "x", ylab
     ax = _ax(ax)
     x_arr = np.asarray(x, dtype=float)
     xx = np.linspace(float(x_arr.min()), float(x_arr.max()), 200)
-    deg = fit.p - 1
-    Xn = np.column_stack([xx**k for k in range(deg + 1)])
+    if getattr(fit, "has_intercept", True):
+        Xn = np.column_stack([xx**k for k in range(fit.p)])
+    else:
+        Xn = np.column_stack([xx**k for k in range(1, fit.p + 1)])
     m, clo, chi = fit.predict(Xn, "confidence", conf)
     _, plo, phi = fit.predict(Xn, "prediction", conf)
     ax.fill_between(xx, plo, phi, color=plotting.COLORS["sky"], alpha=0.35, lw=0, label=f"{conf:.0%} prediction band")
@@ -222,25 +251,35 @@ def residual_plots(fit, fig=None):
     """Four-panel regression diagnostics: residuals vs fitted, normal Q-Q, scale-location, and leverage."""
     fig = fig if fig is not None else plt.figure(figsize=(7.6, 6.2), constrained_layout=True)
     axs = fig.subplots(2, 2)
-    r = fit.standardized_residuals
+    r = np.asarray(fit.standardized_residuals, dtype=float)
+    ok_r = np.isfinite(r)
 
     axs[0, 0].plot(fit.fitted, fit.residuals, "o", color=BLUE, ms=4.2)
     axs[0, 0].axhline(0.0, color=INK, lw=0.9, ls="--")
     axs[0, 0].set(xlabel="Fitted value", ylabel="Residual")
     plotting.panel_label(axs[0, 0], "(a)", "Residuals vs fitted")
 
-    (osm, osr), (s, b, _) = stats.probplot(r)
-    axs[0, 1].plot(osm, osr, "o", color=BLUE, ms=4.2)
-    axs[0, 1].plot(osm, s * osm + b, color=RED, lw=1.3)
+    r_fin = r[ok_r]
+    if r_fin.size >= 2:
+        (osm, osr), (s, b, _) = stats.probplot(r_fin)
+        axs[0, 1].plot(osm, osr, "o", color=BLUE, ms=4.2)
+        axs[0, 1].plot(osm, s * osm + b, color=RED, lw=1.3)
+    elif r_fin.size == 1:
+        axs[0, 1].plot([0.0], r_fin, "o", color=BLUE, ms=4.2)
     axs[0, 1].set(xlabel="Normal quantile", ylabel="Standardized residual")
     plotting.panel_label(axs[0, 1], "(b)", "Normal Q-Q")
 
-    axs[1, 0].plot(fit.fitted, np.sqrt(np.abs(r)), "o", color=BLUE, ms=4.2)
+    if np.any(ok_r):
+        axs[1, 0].plot(fit.fitted[ok_r], np.sqrt(np.abs(r[ok_r])), "o", color=BLUE, ms=4.2)
     axs[1, 0].set(xlabel="Fitted value", ylabel=r"$\sqrt{|\mathrm{Std.\ residual}|}$")
     plotting.panel_label(axs[1, 0], "(c)", "Scale-location")
 
-    cd = fit.cooks_distance
-    axs[1, 1].scatter(fit.leverage, r, s=22 + 360 * cd / max(float(cd.max()), 1e-12), color=BLUE, alpha=0.72)
+    cd = np.asarray(fit.cooks_distance, dtype=float)
+    ok_d = ok_r & np.isfinite(cd)
+    if np.any(ok_d):
+        cd_ok = cd[ok_d]
+        cd_max = max(float(np.max(cd_ok)), 1e-12)
+        axs[1, 1].scatter(fit.leverage[ok_d], r[ok_d], s=22 + 360 * cd_ok / cd_max, color=BLUE, alpha=0.72)
     axs[1, 1].axhline(0.0, color=INK, lw=0.9, ls="--")
     axs[1, 1].set(xlabel="Leverage", ylabel="Standardized residual")
     plotting.panel_label(axs[1, 1], "(d)", "Leverage (area = Cook's D)")
@@ -295,7 +334,7 @@ def capability_plot(x, lsl: float, usl: float, ax=None, bins: int | str = "auto"
         fontsize=8.8,
     )
 
-    ax.set_title(f"Cp = {cap.cp:.2f}, Cpk = {cap.cpk:.2f}, Ppk = {cap.ppk:.2f}")
+    ax.set_title(rf"$C_p = {cap.cp:.2f},\ C_{{pk}} = {cap.cpk:.2f},\ P_{{pk}} = {cap.ppk:.2f}$")
     ax.set_xlabel("Measurement")
     ax.set_ylabel("Probability density")
     ax.legend(loc="upper right")

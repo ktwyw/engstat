@@ -377,7 +377,8 @@ assert alias_B_AD == 8.0 and cross_gram_max == 0.0'''),
             '<details><summary><strong>Self-Check Question 2: If a fitted quadratic surface predicts a stationary peak far outside the tested star distance with $\\lVert \\mathbf{x}\\mathstrut_s \\rVert > \\alpha_{\\mathrm{ax}}$, why should you avoid claiming those coordinates directly as the new operating point?</strong></summary>\n'
             '\n'
             'A quadratic polynomial is only a local curved approximation over the window where data were collected. Extrapolating squared terms far outside $\\lVert \\mathbf{x} \\rVert \\le \\alpha_{\\mathrm{ax}}$ confuses real physical ridges with artificial parabola bending. Instead, step outward along the direction of steepest ascent and run a small confirmation experiment around the new operating window.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** When high-throughput screening tests dozens of candidate formulations or multi-lot production shifts batch baselines across sites, continue to [Vol. II Ch. 12 · FDR Screening](https://ktwyw.github.io/engstat-advanced/notebooks/fdr-and-conformal-prediction) and [Vol. II Ch. 15 · Multi-Lot Partial Pooling and Mandel–Paule Consensus](https://ktwyw.github.io/engstat-advanced/notebooks/hierarchical-and-discrepancy).'
         ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['10_design_of_experiments'], 1))),
     md(r"""## References
@@ -664,24 +665,24 @@ fig, axs = plotting.figure(2, 2, width=7.8, height=5.8)
 viz.control_chart(xc_shaft, ax=axs[0, 0])
 axs[0, 0].set_title("")
 axs[0, 0].ticklabel_format(axis="y", useOffset=False)
-axs[0, 0].set(xlabel="Subgroup number", ylabel=r"Subgroup mean $\bar{X}$ (mm)")
+axs[0, 0].set(xlabel="Subgroup number (-)", ylabel=r"Subgroup mean $\bar{X}$ (mm)")
 plotting.panel_label(axs[0, 0], "(a)", "Shaft X-bar chart (tool wear)")
 
 viz.control_chart(rc_shaft, ax=axs[0, 1])
 axs[0, 1].set_title("")
-axs[0, 1].set(xlabel="Subgroup number", ylabel="Subgroup range R (mm)")
+axs[0, 1].set(xlabel="Subgroup number (-)", ylabel="Subgroup range R (mm)")
 plotting.panel_label(axs[0, 1], "(b)", "Shaft R chart (stable spread)")
 
 viz.control_chart(ew_fill, ax=axs[1, 0])
 axs[1, 0].set_title("")
 axs[1, 0].axvline(40.5, color=plotting.COLORS["muted"], ls=":", lw=1.2)
-axs[1, 0].set(xlabel="Observation index", ylabel="EWMA volume (mL)")
-plotting.panel_label(axs[1, 0], "(c)", "Filling-line EWMA (0.75 sigma shift)")
+axs[1, 0].set(xlabel="Observation index (-)", ylabel="EWMA volume (mL)")
+plotting.panel_label(axs[1, 0], "(c)", r"Filling-line EWMA ($0.75\sigma$ shift)")
 
 viz.control_chart(cu_fill, ax=axs[1, 1])
 axs[1, 1].set_title("")
 axs[1, 1].axvline(40.5, color=plotting.COLORS["muted"], ls=":", lw=1.2)
-axs[1, 1].set(xlabel="Observation index", ylabel="Cumulative sum (mL)")
+axs[1, 1].set(xlabel="Observation index (-)", ylabel="Cumulative sum (mL)")
 axs[1, 1].legend(loc="upper left")
 plotting.panel_label(axs[1, 1], "(d)", "Filling-line tabular CUSUM")
 plt.show()'''),
@@ -714,7 +715,7 @@ assert cap_bore.cp > 1.40 and cap_bore.cpk_ci[0] < 1.33
 fig, (ax1, ax2) = plotting.figure(1, 2, width=7.8, height=3.4)
 viz.control_chart(pc_pcb, ax=ax1)
 ax1.set_title("")
-ax1.set(xlabel="Production day", ylabel="Fraction nonconforming (-)")
+ax1.set(xlabel="Production day (-)", ylabel="Fraction nonconforming (-)")
 plotting.panel_label(ax1, "(a)", "Variable-limit PCB p chart")
 
 viz.capability_plot(bore_mm, 11.95, 12.05, ax=ax2)
@@ -737,7 +738,8 @@ plt.show()'''),
             '<details><summary><strong>Self-Check Question 2: Why do the upper and lower control limits on a $p$ chart step inward on days when more boards $n_i$ are inspected?</strong></summary>\n'
             '\n'
             'The binomial standard error of a sample proportion $\\hat p_i = d_i / n_i$ equals $\\sqrt{\\bar{p}(1 - \\bar{p})/n_i}$, which shrinks as $1 / \\sqrt{n_i}$. Inspecting a larger daily batch pins down the true defect rate more tightly, pulling the $\\pm 3\\sigma_i$ noise band closer to the centerline $\\bar{p}$.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** Continuous chemical reactors and inline multi-sensor rigs violate the independent, single-number assumption of univariate charts: temperatures carry time-to-time autocorrelation, coupled sensor arrays drift along multivariate directions, and rheometers record entire profiles per batch. Continue to [Vol. II Ch. 01 · Autocorrelated SPC](https://ktwyw.github.io/engstat-advanced/notebooks/autocorrelated-spc), [Vol. II Ch. 02 · Multivariate SPC](https://ktwyw.github.io/engstat-advanced/notebooks/multivariate-spc), [Vol. II Ch. 03 · PCA Sensor Fault Isolation](https://ktwyw.github.io/engstat-advanced/notebooks/pca-fault-diagnosis), and [Vol. II Ch. 04 · Functional Profile Monitoring](https://ktwyw.github.io/engstat-advanced/notebooks/profiles-and-changepoints).'
         ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['11_spc_and_capability'], 1))),
     md(r"""## References
@@ -978,7 +980,7 @@ ax2.scatter(xt[~g_sub & a_sub], ym[~g_sub & a_sub], s=18, marker="^", color=plot
 for lim_v in (lsl_m, usl_m):
     ax2.axvline(lim_v, color=plotting.COLORS["ink"], ls="--", lw=0.9)
     ax2.axhline(lim_v, color=plotting.COLORS["ink"], ls="--", lw=0.9)
-ax2.set(xlabel="True part diameter X (mm)", ylabel="Measured reading Y (mm)")
+ax2.set(xlabel="True part diameter X (mm)", ylabel="Measured reading Y (mm)", ylim=(9.46, 10.50))
 ax2.legend(loc="lower right")
 plotting.panel_label(ax2, "(b)", "Decision quadrants (45 % GRR)")
 plt.show()'''),
@@ -1035,7 +1037,7 @@ for op_idx, col_op in enumerate(op_colors):
         color=col_op,
         label=f"Operator {op_idx + 1}",
     )
-ax2.set(xlabel="Part index", ylabel="Micrometer reading (mm)")
+ax2.set(xlabel="Part index (-)", ylabel="Micrometer reading (mm)")
 ax2.legend(loc="lower right")
 plotting.panel_label(ax2, "(b)", "Part-by-operator profiles")
 plt.show()'''),
@@ -1315,6 +1317,7 @@ w_pump = rel.weibull_fit(t_pump, f_pump)
 idx_3y = int(np.searchsorted(km_pump.time, 3.0, side="right") - 1)
 
 # Exponential time-terminated MTBF and zero-failure demonstration test
+# Note: two-sided conf=0.80 places 10 % in each tail, so mtbf_lo80 is the exact one-sided 90 % lower MTBF bound
 mtbf_est, (mtbf_lo80, mtbf_hi80) = rel.mtbf_ci(12_000.0, failures=3, conf=0.80, time_terminated=True)
 _, (zero_lo90, _) = rel.mtbf_ci(5000.0 * (-np.log(1.0 - 0.90)), failures=0, conf=0.90)
 
@@ -1379,7 +1382,8 @@ plt.show()'''),
             '<details><summary><strong>Self-Check Question 2: A zero-failure exponential qualification plan requires 11,513 total unit-hours to prove $\\mathrm{MTBF} \\ge 5000$ h at 90 % confidence. Under what physical condition is testing 23 units for 501 hours NOT equivalent to testing 5 units for 2303 hours?</strong></summary>\n'
             '\n'
             'Trading more test units $n$ for shorter test hours $t$ at constant $T = n t$ assumes a memoryless constant failure rate with $\\beta = 1$. If the hardware actually fails by mechanical wear-out with $\\beta \\approx 3$ around 2000 hours, running 23 units for only 501 hours stops the test before fatigue damage ever wakes up, passing a wear-out design that will fail early in customer hands.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** When failures are only discovered between periodic inspections, accelerated by elevated temperature or voltage, tracked via continuous wear paths, repaired repeatedly in a fleet, or qualified with zero failures under wear-out shapes where $\\beta > 1$ holds, continue to [Vol. II Ch. 05 · Interval Censoring and Competing Risks](https://ktwyw.github.io/engstat-advanced/notebooks/interval-censoring-competing-risks), [Vol. II Ch. 06 · Accelerated Life Testing](https://ktwyw.github.io/engstat-advanced/notebooks/accelerated-life-testing), [Vol. II Ch. 07 · Degradation and RUL](https://ktwyw.github.io/engstat-advanced/notebooks/degradation-and-rul), [Vol. II Ch. 08 · Repairable Systems](https://ktwyw.github.io/engstat-advanced/notebooks/repairable-systems), and [Vol. II Ch. 13 · Bayesian Inference and Zero-Failure Weibayes](https://ktwyw.github.io/engstat-advanced/notebooks/bayesian-reliability).'
         ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['13_reliability'], 1))),
     md(r"""## References
@@ -1679,7 +1683,8 @@ plt.show()'''),
             '<details><summary><strong>Self-Check Question 2: Suppose an input mean $\\bar x_1$ comes from only $n_1 = 4$ repeat measurements with $\\nu_1 = 3$ degrees of freedom. Which input distribution should you assign in `unc.monte_carlo` so small-sample uncertainty in $s_1$ is not ignored?</strong></summary>\n'
             '\n'
             'Following JCGM 101:2008 Clause 6.4.9, assign a scaled Student $t$ distribution `unc.student_t(mean, s1 / np.sqrt(n1), dof=n1 - 1)` rather than `unc.normal`. Its heavier tails carry the exact finite-sample spread uncertainty that the Student $t$ coverage factor $k$ represents in a linear GUM budget.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** When safety depends on rare $10^{-6}$ structural limit-state exceedances where brute-force Monte Carlo needs billions of evaluations — or when inverse physical models exhibit parameter non-identifiability and systematic model discrepancy — continue to [Vol. II Ch. 11 · Structural Limit States (FORM, SORM, and Importance Sampling)](https://ktwyw.github.io/engstat-advanced/notebooks/structural-reliability-form) and [Vol. II Chs. 14–15 · Bayesian Calibration and Model Discrepancy](https://ktwyw.github.io/engstat-advanced/notebooks/mcmc-physical-calibration).'
         ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['14_measurement_uncertainty'], 1))),
     md(r"""## References
@@ -2124,7 +2129,7 @@ def heading(text: str) -> None:
             '\\begin{aligned}\n'
             '\\mathrm{AOQ}(p) &= p\\,P_a(p)\\,\\frac{N - n}{N}, \\qquad\n'
             '\\mathrm{AOQL} = \\max_{0 \\le p \\le 1} \\mathrm{AOQ}(p), \\\\\n'
-            '\\mathrm{ATI}(p) &= n + \\bigl[1 - P_a(p)\\bigr](N - n).\n'
+            '\\mathrm{ATI}(p) &= n + \\bigl[1 - P_a(p)\\bigr]\\,(N - n).\n'
             '\\end{aligned}\n'
             '$$\n'
             '\n'
@@ -2293,8 +2298,8 @@ fig, (ax1, ax2) = plotting.figure(1, 2, width=7.8, height=3.4)
 ax1.plot(100.0 * p_rect, 100.0 * rect_plan.aoq(p_rect), color=plotting.COLORS["cobalt"], lw=1.75, label="AOQ(p)")
 ax1.axhline(100.0 * aoql_val, color=plotting.COLORS["crimson"], ls="--", lw=1.25, label=f"AOQL = {100.0 * aoql_val:.2f} %")
 ax1.plot(100.0 * p_worst, 100.0 * aoql_val, "o", color=plotting.COLORS["crimson"], ms=5.2)
-ax1.set(xlabel="Incoming fraction defective p (%)", ylabel="Average outgoing quality AOQ (%)")
-ax1.legend(loc="upper right")
+ax1.set(xlabel="Incoming fraction defective p (%)", ylabel="Average outgoing quality AOQ (%)", ylim=(-0.04, 1.65))
+ax1.legend(loc="center right")
 plotting.panel_label(ax1, "(a)", "Rectifying outgoing quality")
 
 ax2.plot(100.0 * p_rect, rect_plan.ati(p_rect), color=plotting.COLORS["carmine"], lw=1.75, label="Expected ATI(p)")
@@ -2318,7 +2323,9 @@ No. Once lot size $N$ exceeds roughly $10 n$ (here $N \ge 1320$ bolts), the OC c
 <details><summary><strong>Self-Check Question 2: Why does having to estimate sample standard deviation $S$ raise the continuous variables sample size from $n = 19$ bolts under known $\sigma$ up to $n = 55$ bolts under unknown $\sigma$ for the exact same contract risks?</strong></summary>
 
 In the acceptance rule $\bar{X} - k S \ge \mathrm{LSL}$, random sample-to-sample jitter in $S$ gets multiplied by $k \approx 1.95$. By Wallis' variance formula $\mathrm{Var}(\bar{X} - k S) \approx \frac{\sigma^2}{n}(1 + k^2 / 2)$, noise in $S$ inflates total decision variance by $1 + 1.95^2 / 2 \approx 2.90\times$, closely matching the exact sample-size jump $55 / 19 = 2.89\times$.
-</details>"""),
+</details>
+
+> **Where to Go Next in Volume II (`engstat-advanced`):** Fixed-sample lot plans commit to inspecting all $n$ items even when the very first ten items are spotless or clearly defective, and they ignore historical supplier track records. To integrate prior lot quality or stop item-by-item as soon as a risk boundary is crossed, continue to [Vol. II Ch. 13 · Bayesian Qualification](https://ktwyw.github.io/engstat-advanced/notebooks/bayesian-reliability) and [Vol. II Ch. 16 · Sequential Testing (Wald SPRT)](https://ktwyw.github.io/engstat-advanced/notebooks/sequential-testing-sprt)."""),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['16_acceptance_sampling'], 1))),
     md(r"""## References
 
@@ -2508,17 +2515,17 @@ fitted_dist = getattr(stats, pct_auto.distribution)(*pct_auto.params)
 ax1.hist(ra_um, bins=22, density=True, color=plotting.COLORS["sky"], alpha=0.65, edgecolor=plotting.COLORS["cobalt"], lw=0.7, label="Observed Ra")
 ax1.plot(r_grid, fitted_dist.pdf(r_grid), color=plotting.COLORS["cobalt"], lw=1.75, label="Fitted lognormal")
 ax1.plot(r_grid, stats.norm.pdf(r_grid, ra_um.mean(), ra_um.std(ddof=1)), "--", color=plotting.COLORS["muted"], lw=1.4, label="Naive normal fit")
-ax1.axvline(usl_um, color=plotting.COLORS["crimson"], lw=1.6, label="USL = 1.60 um")
+ax1.axvline(usl_um, color=plotting.COLORS["crimson"], lw=1.6, label=r"USL = $1.60\ \mu\mathrm{m}$")
 ax1.axvline(fitted_dist.isf(stats.norm.cdf(-3.0)), color=plotting.COLORS["coral"], ls=":", lw=1.3, label=r"$x_{99.865}$ quantile")
-ax1.set(xlabel=r"Surface roughness $R_a$ ($\mu$m)", ylabel=r"Probability density ($1/\mu$m)", xlim=(0.05, 3.10), ylim=(0.0, 2.45))
+ax1.set(xlabel=r"Surface roughness $R_a$ ($\mu\mathrm{m}$)", ylabel=r"Probability density ($\mu\mathrm{m}^{-1}$)", xlim=(0.05, 3.10), ylim=(0.0, 2.45))
 ax1.legend(loc="upper right")
 plotting.panel_label(ax1, "(a)", "Skewed roughness & tail models")
 
 (osm_n, osr_n), (slp_n, icp_n, _) = stats.probplot(ra_um, dist="norm")
 ax2.plot(osm_n, osr_n, "o", color=plotting.COLORS["cobalt"], ms=4.2, alpha=0.85, label="Ordered Ra")
 ax2.plot(osm_n, slp_n * osm_n + icp_n, "--", color=plotting.COLORS["crimson"], lw=1.4, label="Normal reference")
-ax2.axhline(usl_um, color=plotting.COLORS["ink"], ls=":", lw=1.0, label="USL = 1.60 um")
-ax2.set(xlabel="Standard normal quantile (-)", ylabel=r"Observed roughness $R_a$ ($\mu$m)")
+ax2.axhline(usl_um, color=plotting.COLORS["ink"], ls=":", lw=1.0, label=r"USL = $1.60\ \mu\mathrm{m}$")
+ax2.set(xlabel="Standard normal quantile (-)", ylabel=r"Observed roughness $R_a$ ($\mu\mathrm{m}$)")
 ax2.legend(loc="upper left")
 plotting.panel_label(ax2, "(b)", "Normal Q-Q curvature diagnostic")
 plt.show()'''),
@@ -2554,7 +2561,7 @@ fig, (ax1, ax2) = plotting.figure(1, 2, width=7.8, height=3.4)
 (osm_ln, osr_ln), _ = stats.probplot(ra_um, dist=fitted_dist)
 ax1.plot(osm_ln, osr_ln, "o", color=plotting.COLORS["cobalt"], ms=4.2, alpha=0.85, label="Observed vs. lognormal")
 ax1.plot([osm_ln.min(), osm_ln.max()], [osm_ln.min(), osm_ln.max()], "--", color=plotting.COLORS["crimson"], lw=1.3, label="1:1 identity line")
-ax1.set(xlabel=r"Theoretical lognormal quantile ($\mu$m)", ylabel=r"Observed roughness $R_a$ ($\mu$m)")
+ax1.set(xlabel=r"Theoretical lognormal quantile ($\mu\mathrm{m}$)", ylabel=r"Observed roughness $R_a$ ($\mu\mathrm{m}$)")
 ax1.legend(loc="upper left")
 plotting.panel_label(ax1, "(a)", "Lognormal Q-Q fit verification")
 
@@ -2582,7 +2589,8 @@ plt.show()'''),
             '<details><summary><strong>Self-Check Question 2: Suppose a histogram looks lopsided or double-peaked because parts from two CNC spindles with different tool offsets were dumped into the same tote bin. Should you apply Box–Cox or fit a lognormal curve?</strong></summary>\n'
             '\n'
             'Neither. Mixing two distinct machines or mould cavities violates the single-stable-distribution assumption behind all capability indices. Separate the data by spindle first, align the two spindle offsets using control charts (Chapter 11), and only then evaluate capability.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** When skewed or non-Gaussian quality metrics also exhibit batch-to-batch autocorrelation, multi-sensor coupling, or full functional curve tolerances across shear rate or wavelength, continue to [Vol. II Ch. 01 · Autocorrelated SPC](https://ktwyw.github.io/engstat-advanced/notebooks/autocorrelated-spc), [Vol. II Ch. 02 · Multivariate SPC](https://ktwyw.github.io/engstat-advanced/notebooks/multivariate-spc), [Vol. II Ch. 03 · PCA Sensor Fault Isolation](https://ktwyw.github.io/engstat-advanced/notebooks/pca-fault-diagnosis), and [Vol. II Ch. 04 · Functional Profile Monitoring](https://ktwyw.github.io/engstat-advanced/notebooks/profiles-and-changepoints).'
         ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['17_non_normal_capability'], 1))),
     md(r"""## References

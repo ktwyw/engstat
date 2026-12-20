@@ -2,15 +2,16 @@
 
 # Engineering Statistics in Python
 
-## From everyday lab measurements to defensible engineering decisions — learned step by step in Python
+## Volume I · From everyday lab measurements to defensible engineering decisions — learned step by step in Python
 
-**An open online textbook of 38 executed Jupyter notebooks — 19 chapters and 19 worked-solution tutorials (57 exercises) — paired with `engstat`, a lightweight NumPy/SciPy library verified against archival NIST datasets and published statistical tables.**
+**Volume I of the two-volume *Engineering Statistics in Python* open-textbook series: 38 executed Jupyter notebooks — 19 chapters and 19 worked-solution tutorials (57 exercises) — paired with `engstat`, a lightweight NumPy/SciPy library verified against archival NIST datasets and published statistical tables.**
 
 [![Read the Online Book](https://img.shields.io/badge/read%20online-ktwyw.github.io%2Fengstat-0a66c2)](https://ktwyw.github.io/engstat/)
+[![companion](https://img.shields.io/badge/Volume%20II-ktwyw%2Fengstat--advanced-5c2d91)](https://github.com/ktwyw/engstat-advanced)
 [![book](https://github.com/ktwyw/engstat/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engstat/)
 [![tests](https://github.com/ktwyw/engstat/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engstat/actions/workflows/tests.yml)
 [![notebooks](https://img.shields.io/badge/notebooks-19%20chapters%20%2B%2019%20solutions-007ec6)](#chapters-and-worked-solutions)
-[![validation](https://img.shields.io/badge/verified-197%2F197%20reference%20checks-brightgreen)](docs/VALIDATION.md)
+[![validation](https://img.shields.io/badge/verified-207%2F207%20reference%20checks-brightgreen)](docs/VALIDATION.md)
 [![python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)](pyproject.toml)
 [![code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 [![content license](https://img.shields.io/badge/text%20%26%20figures-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
@@ -31,6 +32,8 @@ This book and accompanying Python package (**`engstat`**) teach those everyday m
 3. **Compute it in ~10 lines of plain NumPy** so you can trace every degree of freedom and step yourself.
 4. **Cross-check in one line with `engstat`** and inspect clear, annotated 180-DPI figures.
 5. **Practice with self-check cards and 3 graded exercises**, each backed by a complete worked-solution notebook.
+
+> **Looking for Volume II?** When measurements become autocorrelated, multivariate, interval-censored, accelerated, extreme-valued, or Bayesian and sequential, continue directly to **Volume II — [`engstat-advanced`](https://github.com/ktwyw/engstat-advanced) ([Read Online](https://ktwyw.github.io/engstat-advanced/))**.
 
 ---
 
@@ -144,7 +147,7 @@ print(f"Cpk = {cap.cpk:.2f} (95% CI [{cap.cpk_ci[0]:.2f}, {cap.cpk_ci[1]:.2f}]) 
 | `05` | [Comparing Groups with Hypothesis Tests](notebooks/05_hypothesis_tests.ipynb) | [S05](solutions/05_solutions.ipynb) | Two-sample and paired $t$ tests, rank tests for skewed data, what a $p$ value really means, and multiple-comparison false alarms |
 | `06` | [Sample Size, Power, and Proving Equivalence](notebooks/06_power_and_equivalence.ipynb) | [S06](solutions/06_solutions.ipynb) | How many runs to collect *before* testing, why $p > 0.05$ never proves equality, TOST equivalence, and two-instrument comparison |
 | `07` | [Fitting Lines and Checking Regression Diagnostics](notebooks/07_linear_regression.ipynb) | [S07](solutions/07_solutions.ipynb) | Fit lines and curves safely, spot high-influence data points and correlated predictors, and separate confidence vs. prediction bands |
-| `08` | [Sensor Calibration and Nonlinear Curve Fitting](notebooks/08_calibration_and_nonlinear.ipynb) | [S08](solutions/08_calibration_and_nonlinear.ipynb) | Estimate unknown sample concentration + 95 % bounds from sensor signals, find detection limits (LOD/LOQ), and fit Arrhenius kinetics |
+| `08` | [Sensor Calibration and Nonlinear Curve Fitting](notebooks/08_calibration_and_nonlinear.ipynb) | [S08](solutions/08_solutions.ipynb) | Estimate unknown sample concentration + 95 % bounds from sensor signals, find detection limits (LOD/LOQ), and fit Arrhenius kinetics |
 | **Part&nbsp;III** | **Comparing Many Groups & Designing Experiments** | | |
 | `09` | [Comparing Three or More Groups (ANOVA)](notebooks/09_anova.ipynb) | [S09](solutions/09_solutions.ipynb) | Compare 3+ catalysts, machines, or operators at once without inflating false alarms; Tukey–Kramer all-pairs intervals |
 | `10` | [Designing Experiments: Factorials and Response Surfaces](notebooks/10_design_of_experiments.ipynb) | [S10](solutions/10_solutions.ipynb) | Why changing one knob at a time misses diagonal optima; $2^k$ corner designs, fractional screening of 7 knobs in 8 runs, and response surfaces |
@@ -166,14 +169,14 @@ print(f"Cpk = {cap.cpk:.2f} (95% CI [{cap.cpk_ci[0]:.2f}, {cap.cpk_ci[1]:.2f}]) 
 Although the chapters introduce every method from plain intuition and 10-line NumPy code, the `engstat` library under [`src/engstat/`](src/engstat/) handles edge cases, numerical conditioning, and exact distributions cleanly so you can also use it directly in lab and coursework projects:
 
 - **14 focused modules:** `describe` (summaries, intervals, bootstrap), `distributions` (curve fitting & probability plots), `hypothesis` (Student $t$, rank, normality, outlier, power, equivalence), `regression` (linear, polynomial, calibration, nonlinear, Deming), `anova` (one- and two-way + Tukey–Kramer), `doe` (factorials, fractions, response surfaces), `spc` (Shewhart, EWMA, CUSUM, capability), `msa` (Gauge R&R & inspector kappa), `sampling` (lot sampling plans), `reliability` (censored Weibull, Kaplan–Meier, MTBF), `uncertainty` (GUM & Monte Carlo budgets), `datasets` (real NIST data + course datasets), and lazy-loaded `plotting` / `viz`.
-- **197 automated reference checks ([`docs/VALIDATION.md`](docs/VALIDATION.md)):** Every push runs `python docs/validate.py --check`, verifying `engstat` against certified **NIST Statistical Reference Datasets** (`Longley`, `Norris`, `Misra1a`, `Chwirut2`, `SiRstv`, `AtmWtAg`), published quality/reliability tables, and `statsmodels`. Full mathematical details live in [`docs/THEORY.md`](docs/THEORY.md), symbol definitions and a plain-English glossary in [`docs/notation.md`](docs/notation.md), and 73 primary sources in [`docs/references.md`](docs/references.md).
+- **207 automated reference checks ([`docs/VALIDATION.md`](docs/VALIDATION.md)):** Every push runs `python docs/validate.py --check`, verifying `engstat` against certified **NIST Statistical Reference Datasets** (`Longley`, `Norris`, `Misra1a`, `Chwirut2`, `SiRstv`, `AtmWtAg`), published quality/reliability tables, and `statsmodels`. Full mathematical details live in [`docs/THEORY.md`](docs/THEORY.md), symbol definitions and a plain-English glossary in [`docs/notation.md`](docs/notation.md), and 74 primary sources in [`docs/references.md`](docs/references.md).
 
 ```text
 engstat/
 ├── notebooks/        # 19 executed chapter notebooks (.ipynb)
 ├── solutions/        # 19 executed worked-solution notebooks (.ipynb, 57 solved exercises)
 ├── src/engstat/      # Lightweight NumPy/SciPy statistical package + bundled NIST datasets
-├── docs/             # Study guide, plain-English glossary, theory appendix, 197-check report, references
+├── docs/             # Study guide, plain-English glossary, theory appendix, 207-check report, references
 ├── showcase/         # Gallery/animation script (make_gallery.py) + interactive Streamlit calculator (app.py)
 ├── tests/            # Automated unit, edge-case, plotting, and notebook verification tests
 └── myst.yml          # Online textbook configuration (https://ktwyw.github.io/engstat/)
@@ -195,6 +198,7 @@ pip install -e ".[dev,book]"     # plus pytest, ruff, statsmodels, and Jupyter B
 
 ## Companion Open Textbooks
 
+- **Volume II — [`engstat-advanced`](https://github.com/ktwyw/engstat-advanced) ([Live Book](https://ktwyw.github.io/engstat-advanced/))** — *Advanced Engineering Statistics in Python*: Autocorrelated & Multivariate Process Monitoring (PCA $T^2 + Q$, Functional Profiles), Accelerated Life Testing & Degradation RUL, Extreme Values (GEV/GPD), FORM/SORM Structural Reliability, FDR & Conformal Prediction, MCMC Calibration, Hierarchical Multi-Lot Pooling, and Sequential Testing (Wald SPRT).
 - [`numerical-methods-101`](https://github.com/ktwyw/numerical-methods-101), [`engmath`](https://github.com/ktwyw/engmath), and [`engnumeric`](https://github.com/ktwyw/engnumeric) — Elementary, Applied, and From-Scratch Numerical Methods in Python.
 - [`engdoe`](https://github.com/ktwyw/engdoe), [`engregress`](https://github.com/ktwyw/engregress), and [`error-analysis`](https://github.com/ktwyw/error-analysis) — Dedicated follow-on courses in Design of Experiments, Regression Modeling, and Multi-Disciplinary Error Analysis.
 - [`engstoch`](https://github.com/ktwyw/engstoch) and [`engbayesopt`](https://github.com/ktwyw/engbayesopt) — Stochastic Simulation and Bayesian Optimization in Python.
@@ -213,7 +217,7 @@ If you use this book or `engstat` in teaching or research, please cite [`CITATIO
 @software{Wang2026engstat,
   author  = {Wang, Yanwei},
   title   = {Engineering Statistics in Python --- Learning by Computing},
-  version = {1.1.0},
+  version = {1.2.0},
   year    = {2026},
   url     = {https://github.com/ktwyw/engstat}
 }

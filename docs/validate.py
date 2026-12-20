@@ -21,6 +21,7 @@ from engstat import reliability as rel
 from engstat import uncertainty as unc
 
 RESULTS: list[tuple[str, str, str, float, float, bool]] = []
+ROW_TOLS: dict[tuple[str, str], tuple[float, float]] = {}
 
 
 def _statsmodels_usable() -> bool:
@@ -45,6 +46,7 @@ def check(section: str, name: str, ref: str, computed, expected, rtol: float | N
         assert atol is not None
         ok = abs(c_val - e_val) <= atol
     RESULTS.append((section, name, ref, c_val, e_val, bool(ok)))
+    ROW_TOLS[(name, ref)] = (max(float(rtol or 0.0), 1e-4), max(float(atol or 0.0), 1e-6))
 
 
 def fmt(v: float) -> str:
@@ -96,6 +98,43 @@ for start in ([500, 1e-4], [250, 5e-4]):
 check(S, "std. deviation of b1", REF, nf.se[0], 2.7070075241e00, rtol=1e-5)
 check(S, "std. deviation of b2", REF, nf.se[1], 7.2668688436e-06, rtol=1e-5)
 check(S, "residual standard deviation", REF, nf.sigma, 1.0187876330e-01, rtol=1e-9)
+
+# Weighted nonlinear prediction-band physical-unit & weight-scale invariance (micron scale y ~ 1e-6)
+y_misra_um = 1e-6 * y_misra
+nf_um_unw = rg.nonlinear(lambda x, b1, b2: b1 * (1 - np.exp(-b2 * x)), x_misra, y_misra_um, p0=[2.5e-4, 5e-4])
+nf_um_w1 = rg.nonlinear(
+    lambda x, b1, b2: b1 * (1 - np.exp(-b2 * x)),
+    x_misra,
+    y_misra_um,
+    p0=[2.5e-4, 5e-4],
+    sigma=np.full_like(y_misra_um, 1e-7),
+)
+nf_um_w100 = rg.nonlinear(
+    lambda x, b1, b2: b1 * (1 - np.exp(-b2 * x)),
+    x_misra,
+    y_misra_um,
+    p0=[2.5e-4, 5e-4],
+    sigma=np.full_like(y_misra_um, 1e-5),
+)
+_, plo_unw, phi_unw = nf_um_unw.predict(300.0, "prediction")
+_, plo_w1, phi_w1 = nf_um_w1.predict(300.0, "prediction")
+_, plo_w100, phi_w100 = nf_um_w100.predict(300.0, "prediction", sigma_new=1e-5)
+check(
+    S,
+    "weighted nonlinear 95 % PI width in physical units (1e-6 scale)",
+    "unweighted physical PI width",
+    phi_w1 - plo_w1,
+    phi_unw - plo_unw,
+    rtol=1e-7,
+)
+check(
+    S,
+    "weighted nonlinear 95 % PI invariance under 100x sigma rescaling",
+    "exact weight-scale invariance",
+    phi_w100 - plo_w100,
+    phi_unw - plo_unw,
+    rtol=1e-7,
+)
 
 # --------------------------------------------------------------------------- 3. SPC constants, ARLs, and run rules
 S = "Control-chart constants, ARL integral equations, and run rules"
@@ -231,6 +270,35 @@ check(
     1.0,
     atol=0,
 )
+d_4_1 = doe.fractional_factorial(4, {"D": "ABC"})
+y_4_1 = 50.0 + 6.0 * d_4_1[:, 0] - 4.0 * d_4_1[:, 2] + 0.1 * d_4_1[:, 1]
+e_4_1 = doe.effects(d_4_1, y_4_1)
+check(
+    S,
+    "2^(4-1) (I = +ABCD) deduplicated independent Lenth contrasts m",
+    "exact 2^(4-1) - 1 = 7",
+    len(e_4_1.effects),
+    7,
+    atol=0,
+)
+check(
+    S,
+    "2^(4-1) alias recovery (A + BCD and AB + CD)",
+    "defining relation I = +ABCD",
+    float(e_4_1.aliases["A"] == ["A", "+BCD"] and e_4_1.aliases["AB"] == ["AB", "+CD"]),
+    1.0,
+    atol=0,
+)
+d_7_4 = doe.fractional_factorial(7, {"D": "AB", "E": "AC", "F": "BC", "G": "ABC"})
+e_7_4 = doe.effects(d_7_4, 10.0 + 3.0 * d_7_4[:, 0] - 2.0 * d_7_4[:, 4])
+check(
+    S,
+    "saturated 2^(7-4) screening design independent Lenth contrasts m",
+    "exact 2^(7-4) - 1 = 7 main effects",
+    len(e_7_4.effects),
+    7,
+    atol=0,
+)
 
 # --------------------------------------------------------------------------- 5. intervals
 S = "Confidence and tolerance intervals"
@@ -355,6 +423,33 @@ else:
 g = [[20.1, 19.8, 20.4], [21.0, 21.3, 20.9], [19.5, 19.9, 19.6]]
 check(S, "one-way ANOVA F", "scipy.stats.f_oneway", anova.one_way(*g).f_stat, stats.f_oneway(*g).statistic, rtol=1e-12)
 
+x_wpi = np.linspace(0.0, 5.0, 20)
+y_wpi = 2.0 + 1.5 * x_wpi + np.sin(np.arange(20)) * 0.1
+f_ols_pi = rg.linear(x_wpi, y_wpi)
+f_wls_pi = rg.linear(x_wpi, y_wpi, weights=np.full(20, 1e4))
+_, plo_ols, phi_ols = f_ols_pi.predict([[1.0, 2.5]], "prediction")
+_, plo_wls, phi_wls = f_wls_pi.predict([[1.0, 2.5]], "prediction")
+check(
+    S,
+    "WLS 95 % prediction interval invariance under constant weight w = 10^4",
+    "OLS prediction interval width",
+    (phi_wls - plo_wls)[0],
+    (phi_ols - plo_ols)[0],
+    rtol=1e-12,
+)
+_, plo_wnew, phi_wnew = f_ols_pi.predict([[1.0, 2.5]], "prediction", weights_new=4.0)
+_, cm_lo, cm_hi = f_ols_pi.predict([[1.0, 2.5]], "confidence")
+t_wnew = stats.t.isf(0.025, f_ols_pi.df_resid)
+se_mean_wnew = (cm_hi[0] - cm_lo[0]) / (2.0 * t_wnew)
+check(
+    S,
+    "WLS 95 % prediction half-width with explicit weights_new = 4",
+    "t * sqrt(se_mean^2 + s^2 / w_new)",
+    0.5 * (phi_wnew[0] - plo_wnew[0]),
+    t_wnew * np.hypot(se_mean_wnew, f_ols_pi.sigma / 2.0),
+    rtol=1e-12,
+)
+
 # --------------------------------------------------------------------------- 8. reliability
 S = "Reliability"
 rng_rel = np.random.default_rng(3)
@@ -417,6 +512,15 @@ check(
     np.hypot(5.0 * 1e-27, 1.602176634e-19 * 1e-3),
     rtol=1e-9,
 )
+b_small_x = unc.propagate(lambda x: np.log(x), {"x": 1e-3}, {"x": 10.0})
+check(
+    S,
+    "GUM Jacobian step accuracy for 0 < |x| << u(x) on ln(x) at x=1e-3, u=10",
+    "analytic u(x) / x = 10 000",
+    b_small_x.u,
+    10.0 / 1e-3,
+    rtol=1e-9,
+)
 b2 = unc.propagate(lambda a, c: a + c, {"a": 1, "c": 2}, {"a": 0.1, "c": 0.2}, dof={"a": 4, "c": 9})
 check(
     S,
@@ -468,6 +572,27 @@ for k, true in (("repeatability", 0.0625), ("operator", 0.09), ("part", 4.0)):
         true,
         atol=3 * se,
     )
+
+Y_dyad = 0.25 * np.round(4.0 * np.random.default_rng(77).normal(0.0, 2.0, (6, 3, 2)))
+g_base = msa.gauge_rr(Y_dyad, pool_alpha=0.0)
+g_off = msa.gauge_rr(float(2**38) + Y_dyad, pool_alpha=0.0)
+g_huge = msa.gauge_rr(1e160 * Y_dyad, pool_alpha=0.0)
+check(
+    S,
+    "crossed gauge R&R offset invariance at 2^38 + Y (% study var)",
+    "exact shift invariance",
+    g_off.percent_study_var["gauge R&R"],
+    g_base.percent_study_var["gauge R&R"],
+    rtol=1e-12,
+)
+check(
+    S,
+    "crossed gauge R&R extreme-scale invariance at 1e160 * Y (sd / 1e160)",
+    "exact scale invariance",
+    g_huge.sd["gauge R&R"] * 1e-160,
+    g_base.sd["gauge R&R"],
+    rtol=1e-12,
+)
 
 hits_known_df = 0
 hits_mr_df = 0
@@ -868,8 +993,11 @@ def _reports_equivalent(current: str, expected: str) -> tuple[bool, str]:
                 c_exp, e_exp = float(exp_parts[2]), float(exp_parts[3])
             except ValueError:
                 return False, f"line {lineno} non-numeric table value:\n  current : {cur_ln}\n  expected: {exp_ln}"
-            if np.isclose(c_cur, c_exp, rtol=1e-4, atol=1e-6, equal_nan=True) and np.isclose(
-                e_cur, e_exp, rtol=1e-4, atol=1e-6, equal_nan=True
+            row_name = cur_parts[0].lstrip("|").strip()
+            row_ref = cur_parts[1]
+            row_rtol, row_atol = ROW_TOLS.get((row_name, row_ref), (1e-4, 1e-6))
+            if np.isclose(c_cur, c_exp, rtol=row_rtol, atol=row_atol, equal_nan=True) and np.isclose(
+                e_cur, e_exp, rtol=row_rtol, atol=row_atol, equal_nan=True
             ):
                 continue
         return False, f"line {lineno} differs:\n  current : {cur_ln}\n  expected: {exp_ln}"

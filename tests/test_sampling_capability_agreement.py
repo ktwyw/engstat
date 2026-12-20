@@ -88,6 +88,12 @@ def test_nonnormal_capability_options():
         spc.capability_nonnormal(x - 5, usl=10, method="boxcox")
     with pytest.raises(ValueError):
         spc.capability_nonnormal(x, usl=10, method="magic")
+    with pytest.raises(ValueError, match="constant"):
+        spc.capability_nonnormal(np.full(15, 3.0), usl=10.0)
+    with pytest.raises(ValueError, match="Unknown SciPy"):
+        spc.capability_nonnormal(x, usl=10.0, dist="not_a_real_dist")
+    with pytest.raises(ValueError, match="1D"):
+        spc.capability_nonnormal(np.ones((6, 3)), usl=10.0)
 
     c = spc.capability_nonnormal(x, usl=10.0)
     assert c.distribution in ("lognorm", "gamma", "weibull_min")
@@ -115,6 +121,13 @@ def test_attribute_agreement_perfect_and_structure():
     assert res.between[2] == 100.0
     assert res.all_vs_standard[0] == 20
     assert "Ann" in str(res)
+    assert "95% low" in res.summary()
+
+    res90 = msa.attribute_agreement(ratings, std, appraisers=["Ann", "Ben", "Cho"], conf=0.90)
+    assert res90.conf == pytest.approx(0.90)
+    assert "90% low" in res90.summary()
+    assert "90% high" in res90.summary()
+    assert "95% low" not in res90.summary()
 
     no_std = msa.attribute_agreement(ratings)
     assert no_std.vs_standard == []

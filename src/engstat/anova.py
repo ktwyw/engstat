@@ -15,6 +15,13 @@ from scipy import stats
 
 from ._common import _reject_bool_complex, as_1d, check_conf, table
 
+__all__ = [
+    "AnovaResult",
+    "one_way",
+    "tukey_table",
+    "two_way",
+]
+
 
 @dataclass
 class AnovaResult:
@@ -25,8 +32,11 @@ class AnovaResult:
     p_value: float
     extra: dict = field(default_factory=dict)
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         return table(["Source", "df", "SS", "MS", "F", "p"], self.rows)
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _as_factor_1d(f, name: str, expected_len: int) -> np.ndarray:

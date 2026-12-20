@@ -20,45 +20,132 @@ from scipy import special, stats
 
 from ._common import _reject_bool_complex, as_1d, as_2d, as_int_param, as_real_float, check_conf
 
+__all__ = [
+    "A2",
+    "A3",
+    "B3",
+    "B4",
+    "Capability",
+    "CapabilityResult",
+    "ControlChart",
+    "D3",
+    "D4",
+    "NonNormalCapability",
+    "arl_cusum",
+    "arl_ewma",
+    "arl_shewhart",
+    "c4",
+    "c_chart",
+    "capability",
+    "capability_nonnormal",
+    "cusum",
+    "d2",
+    "d3",
+    "ewma",
+    "imr",
+    "np_chart",
+    "p_chart",
+    "u_chart",
+    "western_electric",
+    "xbar_r",
+    "xbar_s",
+]
+
+_GL64_T, _GL64_W = special.roots_legendre(64)
 _GL128_T, _GL128_W = special.roots_legendre(128)
 
 
 # ---------------------------------------------------------------------------- constants
 @cache
 def _d2_cached(n: int) -> float:
-    p_tail = max(1e-300, 1e-15 / n)
-    a = float(stats.norm.ppf(p_tail))
-    b = float(stats.norm.isf(p_tail))
-    x = 0.5 * (b - a) * _GL128_T + 0.5 * (b + a)
-    wx = 0.5 * (b - a) * _GL128_W
-    lp = special.log_ndtr(x)
-    lq = special.log_ndtr(-x)
-    integrand = -np.expm1(n * lp) - np.exp(n * lq)
-    return float(np.dot(wx, integrand))
+    b_out = float(-special.ndtri(max(1e-300, 1e-18 / n)))
+    p_in = -math.expm1(-42.0 / n)
+    b_in = max(0.0, float(-special.ndtri(p_in))) if p_in < 0.5 else 0.0
+    p_med = -math.expm1(-math.log(2.0) / n)
+    b_med = max(b_in, float(-special.ndtri(p_med))) if p_med < 0.5 else 0.5 * b_out
+    edges = [0.0]
+    for e in (b_in, b_med, b_out):
+        if e > edges[-1]:
+            edges.append(e)
+    total = 0.0
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        x = 0.5 * (hi - lo) * _GL128_T + 0.5 * (hi + lo)
+        wx = 0.5 * (hi - lo) * _GL128_W
+        lp = special.log_ndtr(x)
+        lq = special.log_ndtr(-x)
+        total += float(np.dot(wx, -np.expm1(n * lp) - np.exp(n * lq)))
+    return 2.0 * total
 
 
 @cache
 def _d3_cached(n: int) -> float:
-    p_tail = max(1e-300, 1e-15 / n)
-    a = float(stats.norm.ppf(p_tail))
-    b = float(stats.norm.isf(p_tail))
-    x = 0.5 * (b - a) * _GL128_T + 0.5 * (b + a)
-    wx = 0.5 * (b - a) * _GL128_W
-    half = 0.5 * (b - x)[:, None]
-    mid = 0.5 * (b + x)[:, None]
-    y = half * _GL128_T[None, :] + mid
-    wy = half * _GL128_W[None, :]
-    lp_y = special.log_ndtr(y)
-    lq_x = special.log_ndtr(-x)[:, None]
-    fx = special.ndtr(x)[:, None]
-    fy = special.ndtr(y)
-    sx = special.ndtr(-x)[:, None]
-    sy = special.ndtr(-y)
-    diff = np.where(x[:, None] > 0.0, np.maximum(0.0, sx - sy), np.maximum(0.0, fy - fx))
-    integrand = -np.expm1(n * lp_y) - np.exp(n * lq_x) + diff**n
-    ew2 = 2.0 * float(np.dot(wx, np.sum(wy * integrand, axis=1)))
     d2_n = _d2_cached(n)
-    return float(np.sqrt(max(0.0, ew2 - d2_n * d2_n)))
+    if n < 200:
+        p_tail = max(1e-300, 1e-18 / n)
+        a = float(stats.norm.ppf(p_tail))
+        b = float(stats.norm.isf(p_tail))
+        x = 0.5 * (b - a) * _GL128_T + 0.5 * (b + a)
+        wx = 0.5 * (b - a) * _GL128_W
+        half = 0.5 * (b - x)[:, None]
+        mid = 0.5 * (b + x)[:, None]
+        y = half * _GL128_T[None, :] + mid
+        wy = half * _GL128_W[None, :]
+        lp_y = special.log_ndtr(y)
+        lq_x = special.log_ndtr(-x)[:, None]
+        fx = special.ndtr(x)[:, None]
+        fy = special.ndtr(y)
+        sx = special.ndtr(-x)[:, None]
+        sy = special.ndtr(-y)
+        diff = np.where(x[:, None] > 0.0, np.maximum(0.0, sx - sy), np.maximum(0.0, fy - fx))
+        integrand = -np.expm1(n * lp_y) - np.exp(n * lq_x) + diff**n
+        ew2 = 2.0 * float(np.dot(wx, np.sum(wy * integrand, axis=1)))
+        return float(np.sqrt(max(0.0, ew2 - d2_n * d2_n)))
+
+    # For large n >= 200, concentrate quadrature nodes onto the narrow upper/lower extreme-value layers
+    # via Var(X_(n) - X_(1)) = 2 Var(X_(n)) - 2 Cov(X_(1), X_(n)), avoiding plateau dilution and cancellation.
+    mu_n = 0.5 * d2_n
+    a_xn = float(-special.ndtri(-math.expm1(-45.0 / (n - 1))))
+    b_xn = float(-special.ndtri(max(1e-300, 1e-18 / n)))
+    m_xn = float(-special.ndtri(-math.expm1(-math.log(2.0) / n)))
+    edges_v = [a_xn]
+    if a_xn < m_xn < b_xn:
+        edges_v.append(m_xn)
+    edges_v.append(b_xn)
+    var_xn = 0.0
+    ln_n = math.log(n)
+    inv_sqrt_2pi = 1.0 / math.sqrt(2.0 * math.pi)
+    for lo, hi in zip(edges_v[:-1], edges_v[1:]):
+        xv = 0.5 * (hi - lo) * _GL128_T + 0.5 * (hi + lo)
+        wxv = 0.5 * (hi - lo) * _GL128_W
+        log_dens = ln_n - 0.5 * xv * xv + (n - 1) * special.log_ndtr(xv)
+        dens = inv_sqrt_2pi * np.exp(log_dens)
+        var_xn += float(np.dot(wxv, ((xv - mu_n) ** 2) * dens))
+
+    y_lo = float(-special.ndtri(-math.expm1(-45.0 / n)))
+    y_edges = [y_lo]
+    if y_lo < m_xn < b_xn:
+        y_edges.append(m_xn)
+    y_edges.append(b_xn)
+    ys, wys = [], []
+    for lo, hi in zip(y_edges[:-1], y_edges[1:]):
+        ys.append(0.5 * (hi - lo) * _GL64_T + 0.5 * (hi + lo))
+        wys.append(0.5 * (hi - lo) * _GL64_W)
+    y_grid = np.concatenate(ys)
+    wy_grid = np.concatenate(wys)
+    x_grid = -y_grid[::-1]
+    wx_grid = wy_grid[::-1]
+
+    lq_x = special.log_ndtr(-x_grid)[:, None]
+    lp_y = special.log_ndtr(y_grid)[None, :]
+    sn_fn = np.exp(n * (lq_x + lp_y))
+    px = special.ndtr(x_grid)[:, None]
+    qy = special.ndtr(-y_grid)[None, :]
+    qx = special.ndtr(-x_grid)[:, None]
+    py = special.ndtr(y_grid)[None, :]
+    r_mat = (px * qy) / (qx * py)
+    ker = -sn_fn * np.expm1(n * np.log1p(-r_mat))
+    cov = float(wx_grid @ ker @ wy_grid)
+    return float(np.sqrt(max(0.0, 2.0 * var_xn - 2.0 * cov)))
 
 
 def _c4_and_one_minus_sq(n: int) -> tuple[float, float]:
@@ -158,11 +245,27 @@ class ControlChart:
             raise ValueError("Control limit multiplier L must be positive.")
         return western_electric(self.points, self.center, upper_half / mult)
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         return (
             f"{self.name}: CL = {np.mean(self.center):.5g}, LCL = {np.mean(self.lcl):.5g}, "
             f"UCL = {np.mean(self.ucl):.5g}; points outside: {self.out_of_control.tolist()}"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
+
+
+def _as_1d_strict(x, name: str = "x", min_n: int = 1, *, allow_nan: bool = False) -> np.ndarray:
+    raw = np.asarray(x)
+    _reject_bool_complex(raw, name)
+    if raw.ndim != 1:
+        raise ValueError(f"{name} must be a 1D sequence, got {raw.ndim}D.")
+    return as_1d(raw, name, min_n=min_n, allow_nan=allow_nan)
+
+
+def _check_integer_values(arr: np.ndarray, name: str, *, min_val: int = 0) -> None:
+    if np.any(arr < min_val) or not np.all(arr == np.floor(arr)):
+        raise ValueError(f"{name} must contain integer values >= {min_val}.")
 
 
 def _subgroups(data) -> np.ndarray:
@@ -251,7 +354,7 @@ def imr(
     Phase I (default): center = sample mean, sigma = MRbar / d2(2).
     Phase II (monitoring): pass the known/standard ``target`` and ``sigma``.
     """
-    a = as_1d(x, min_n=3)
+    a = _as_1d_strict(x, "x", min_n=3, allow_nan=False)
     mr = np.abs(np.diff(a))
     mrbar = float(mr.mean())
     sig = mrbar / d2(2) if sigma is None else _validate_positive_sigma(sigma, "sigma")
@@ -267,11 +370,11 @@ def imr(
 
 def p_chart(defectives, sizes, p0: float | None = None) -> ControlChart:
     """Fraction-nonconforming chart (limits vary with subgroup size, clamped to ``[0, 1]``)."""
-    d = as_1d(defectives, "defectives", min_n=1, allow_nan=False)
+    d = _as_1d_strict(defectives, "defectives", min_n=1, allow_nan=False)
+    _check_integer_values(d, "defectives", min_val=0)
     n = _broadcast_1d(sizes, d.size, "sizes")
-    if np.any(n <= 0.0):
-        raise ValueError("sizes must be strictly positive.")
-    if np.any((d < 0.0) | (d > n)):
+    _check_integer_values(n, "sizes", min_val=1)
+    if np.any(d > n):
         raise ValueError("defectives must satisfy 0 <= defectives <= sizes.")
     if p0 is None:
         pbar = float(d.sum() / n.sum())
@@ -288,8 +391,9 @@ def p_chart(defectives, sizes, p0: float | None = None) -> ControlChart:
 def np_chart(defectives, size: int, p0: float | None = None) -> ControlChart:
     """Number-nonconforming chart for constant subgroup ``size`` (limits clamped to ``[0, size]``)."""
     sz = as_int_param(size, "size", min_val=1)
-    d = as_1d(defectives, "defectives", min_n=1, allow_nan=False)
-    if np.any((d < 0.0) | (d > sz)):
+    d = _as_1d_strict(defectives, "defectives", min_n=1, allow_nan=False)
+    _check_integer_values(d, "defectives", min_val=0)
+    if np.any(d > sz):
         raise ValueError("defectives must satisfy 0 <= defectives <= size.")
     if p0 is None:
         pbar = float(d.mean() / sz)
@@ -306,9 +410,8 @@ def np_chart(defectives, size: int, p0: float | None = None) -> ControlChart:
 
 def c_chart(counts, c0: float | None = None) -> ControlChart:
     """Count-of-nonconformities chart for constant inspection unit."""
-    c = as_1d(counts, "counts", min_n=1, allow_nan=False)
-    if np.any(c < 0.0):
-        raise ValueError("counts must be non-negative.")
+    c = _as_1d_strict(counts, "counts", min_n=1, allow_nan=False)
+    _check_integer_values(c, "counts", min_val=0)
     if c0 is None:
         cbar = float(c.mean())
     else:
@@ -322,9 +425,8 @@ def c_chart(counts, c0: float | None = None) -> ControlChart:
 
 def u_chart(counts, units, u0: float | None = None) -> ControlChart:
     """Nonconformities-per-unit chart for varying inspection ``units``."""
-    c = as_1d(counts, "counts", min_n=1, allow_nan=False)
-    if np.any(c < 0.0):
-        raise ValueError("counts must be non-negative.")
+    c = _as_1d_strict(counts, "counts", min_n=1, allow_nan=False)
+    _check_integer_values(c, "counts", min_val=0)
     n = _broadcast_1d(units, c.size, "units")
     if np.any(n <= 0.0):
         raise ValueError("units must be strictly positive.")
@@ -355,7 +457,7 @@ def ewma(
         raise ValueError("L must be positive.")
     if not isinstance(asymptotic, (bool, np.bool_)):
         raise TypeError("asymptotic must be a boolean.")
-    a = as_1d(x, min_n=2)
+    a = _as_1d_strict(x, "x", min_n=2, allow_nan=False)
     mu = float(a.mean()) if target is None else as_real_float(target, "target")
     if sigma is None:
         sig = float(np.abs(np.diff(a)).mean() / d2(2))
@@ -402,7 +504,7 @@ def cusum(
     h_f = as_real_float(h, "h")
     if h_f <= 0.0:
         raise ValueError("h must be positive.")
-    a = as_1d(x, min_n=2)
+    a = _as_1d_strict(x, "x", min_n=2, allow_nan=False)
     mu = float(a.mean()) if target is None else as_real_float(target, "target")
     if sigma is None:
         sig = float(np.abs(np.diff(a)).mean() / d2(2))
@@ -555,7 +657,7 @@ class Capability:
     ppl: float = float("nan")
     ppu: float = float("nan")
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         cp_line = (
             f"Cp  = {self.cp:.3f}  [{self.cp_ci[0]:.3f}, {self.cp_ci[1]:.3f}]\n"
             if not np.isnan(self.cp)
@@ -582,6 +684,9 @@ class Capability:
             + f"expected nonconforming (overall sigma) = {self.ppm_expected:.1f} ppm"
         )
 
+    def __str__(self) -> str:
+        return self.summary()
+
 
 CapabilityResult = Capability
 
@@ -601,7 +706,7 @@ def capability(
     use the overall sample standard deviation ``s`` (``df = n - 1``). Confidence intervals use the
     chi-square pivot for ``Cp`` / ``Pp`` and Bissell's (1990) normal approximation for ``Cpk`` / ``Ppk``.
     """
-    a = as_1d(x, min_n=5)
+    a = _as_1d_strict(x, "x", min_n=5, allow_nan=True)
     c_level = check_conf(conf)
     if lsl is None and usl is None:
         raise ValueError("Give at least one specification limit (lsl or usl).")
@@ -724,7 +829,7 @@ class NonNormalCapability:
     ppm_observed: float
     boxcox_lambda: float | None = None
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         how = (
             f"Box-Cox transformation (lambda = {self.boxcox_lambda:.3f})"
             if self.method == "boxcox"
@@ -735,6 +840,9 @@ class NonNormalCapability:
             f"Pp = {self.pp:.3f}, Ppk = {self.ppk:.3f} (Ppl = {self.ppl:.3f}, Ppu = {self.ppu:.3f})\n"
             f"expected nonconforming {self.ppm_expected:.1f} ppm, observed {self.ppm_observed:.0f} ppm"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def capability_nonnormal(
@@ -753,9 +861,11 @@ def capability_nonnormal(
     via ``scipy.special.boxcox`` (cancellation-free as ``lambda -> 0``) and compute normal indices on
     the transformed scale. Undefined one-sided indices are reported as ``nan``.
     """
-    from .distributions import fit_best
+    from .distributions import _POSITIVE_DISTS, _get_scipy_dist, fit_best
 
-    a = as_1d(x, "x", 10)
+    a = _as_1d_strict(x, "x", min_n=10, allow_nan=True)
+    if float(np.ptp(a)) == 0.0:
+        raise ValueError("Cannot compute non-normal capability on constant (zero-variance) data.")
     if lsl is None and usl is None:
         raise ValueError("Give at least one specification limit.")
     lsl_f = None if lsl is None else as_real_float(lsl, "lsl")
@@ -772,16 +882,13 @@ def capability_nonnormal(
         if dist == "auto":
             best = fit_best(a, candidates=("lognorm", "weibull_min", "gamma", "norm"))[0]
             name, params = best.name, tuple(float(v) for v in best.params)
+            d = _get_scipy_dist(name)
         else:
+            d = _get_scipy_dist(dist)
             name = dist
-            d = getattr(stats, dist)
-            fit_vals = (
-                d.fit(a, floc=0)
-                if dist in ("lognorm", "weibull_min", "gamma", "expon") and a.min() > 0
-                else d.fit(a)
-            )
+            fit_vals = d.fit(a, floc=0) if dist in _POSITIVE_DISTS and a.min() > 0 else d.fit(a)
             params = tuple(float(v) for v in fit_vals)
-        fd = getattr(stats, name)(*params)
+        fd = d(*params)
         tail_p = stats.norm.cdf(-3.0)
         lo_q, med, hi_q = fd.ppf(tail_p), fd.ppf(0.5), fd.isf(tail_p)
         ppu = (usl_f - med) / (hi_q - med) if usl_f is not None else nan

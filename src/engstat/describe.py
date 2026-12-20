@@ -18,6 +18,18 @@ from scipy import integrate, optimize, stats
 
 from ._common import as_1d, as_int_param, check_conf
 
+__all__ = [
+    "Summary",
+    "bootstrap_ci",
+    "mean_ci",
+    "proportion_ci",
+    "std_ci",
+    "summary",
+    "tolerance_factor",
+    "tolerance_interval",
+    "variance_ci",
+]
+
 
 @dataclass(frozen=True)
 class Summary:
@@ -38,7 +50,7 @@ class Summary:
     skewness: float
     excess_kurtosis: float
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         rows = [
             ("n", self.n),
             ("mean", self.mean),
@@ -56,6 +68,9 @@ class Summary:
             ("excess kurtosis", self.excess_kurtosis),
         ]
         return "\n".join(f"{k:<20}{v:.6g}" for k, v in rows)
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _scaled_deviations(a: np.ndarray):
@@ -283,13 +298,22 @@ def tolerance_factor(n: int, coverage: float = 0.99, conf: float = 0.95, sides: 
     if sides_int == 1:
         zp = float(stats.norm.isf(1.0 - p))
         nc = zp * np.sqrt(n_int)
-        k_val = float(stats.nct.ppf(gamma, nu, nc) / np.sqrt(n_int))
+        with warnings.catch_warnings(), np.errstate(all="ignore"):
+            warnings.simplefilter("ignore", RuntimeWarning)
+            k_val = float(stats.nct.ppf(gamma, nu, nc) / np.sqrt(n_int))
         if not np.isfinite(k_val):
-            # Large-sample normal approximation to noncentral t when SciPy nct overflows
+            # Large-sample normal / Cornish-Fisher approximation when SciPy nct overflows
             z_gamma = float(stats.norm.isf(1.0 - gamma))
             a_coef = 1.0 - z_gamma**2 / (2.0 * nu)
-            b_coef = zp**2 - z_gamma**2 / n_int
-            k_val = float((zp + np.sqrt(max(0.0, zp**2 - a_coef * b_coef))) / a_coef)
+            if a_coef <= 0.0 or gamma < 0.5:
+                k_val = float(zp + z_gamma * np.sqrt(1.0 / n_int + (zp * zp) / (2.0 * nu)))
+            else:
+                b_coef = zp**2 - z_gamma**2 / n_int
+                disc = zp**2 - a_coef * b_coef
+                if disc >= 0.0:
+                    k_val = float((zp + np.sqrt(disc)) / a_coef)
+                else:
+                    k_val = float(zp + z_gamma * np.sqrt(1.0 / n_int + (zp * zp) / (2.0 * nu)))
         return k_val
 
     tail = 1.0 - p

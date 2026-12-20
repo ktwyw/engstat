@@ -111,7 +111,14 @@ SOLUTIONS_00_09['00_python_numpy_pandas'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** Across the five NIST four-point resistivity probes, medians '
+                '**How to Read the Figure:** In panel `(a)`, the five individual wafer readings per '
+                'probe (cerulean circles) cluster within a $0.25$ $\\Omega\\cdot\\mathrm{cm}$ band where '
+                'the sample mean (cobalt circles) and median (crimson squares) track each other closely '
+                'across probes 1 through 5. In panel `(b)`, the cobalt sample-standard-deviation bars '
+                'stay steady near $0.09$ to $0.14$ $\\Omega\\cdot\\mathrm{cm}$, whereas the coral '
+                'interquartile-range bars swing more than sixfold because $\\mathrm{IQR}$ relies on only '
+                'two middle readings at $n = 5$.\n\n'
+                '**Engineering Takeaway:** Across the five NIST four-point resistivity probes, medians '
                 'and means agree closely on the highest and lowest probes while shifting slightly on '
                 'the middle probes within ordinary repeat scatter. The within-probe standard deviation '
                 '$s_g$ varies by only $1.58\\times$ across probes, spanning $0.0875$ to $0.1380$ '
@@ -172,7 +179,7 @@ SOLUTIONS_00_09['00_python_numpy_pandas'] = {
                 "assert bool(np.all((se_table['se_ddof1'] > 0.035) & (se_table['se_ddof1'] < 0.065)))"
             ),
             md(
-                "**What the Numbers Mean:** Leaving `ddof=0` in `np.std` understates the standard error "
+                "**Engineering Takeaway:** Leaving `ddof=0` in `np.std` understates the standard error "
                 'on every $n = 5$ probe by $1 - \\sqrt{4/5} = 10.557$ %, making error bars and '
                 'confidence intervals look artificially narrow. With the proper `ddof=1` divisor, each '
                 'probe average carries an uncertainty of $0.0391$ to $0.0617$ $\\Omega\\cdot\\mathrm{cm}$. '
@@ -229,7 +236,7 @@ SOLUTIONS_00_09['00_python_numpy_pandas'] = {
                 '    assert np.isclose(mine[key], getattr(lib, key), rtol=1e-13, atol=1e-15)'
             ),
             md(
-                "**What the Numbers Mean:** All six numbers from `my_summary` match `describe.summary` "
+                "**Engineering Takeaway:** All six numbers from `my_summary` match `describe.summary` "
                 'to within $10^{-15}$ $\\Omega\\cdot\\mathrm{cm}$ across the $N = 25$ wafer observations. '
                 'Subtracting the median before computing variance prevents floating-point rounding loss '
                 'whenever precision measurements vary only in their fourth or fifth significant digit, '
@@ -305,7 +312,8 @@ SOLUTIONS_00_09['01_describing_data'] = {
                 "ax1.axvline(100.0, ls='--', lw=1.0, color=plotting.COLORS['muted'])\n"
                 'ax1.set_yticks(y_pos, labels_y)\n'
                 "ax1.set_xlabel('Measured shaft diameter (mm)')\n"
-                "plotting.panel_label(ax1, '(a)', '1-sigma location-scale intervals')\n"
+                "ax1.set_ylabel('Estimator and condition (-)')\n"
+                "plotting.panel_label(ax1, '(a)', r'$1\\sigma$ location-scale intervals')\n"
                 '\n'
                 "names_bar = ['Mean', 'SD', 'Median', 'MAD']\n"
                 'vals_pct = [100.0 * abs(rel_shifts[m]) for m in metrics]\n'
@@ -327,7 +335,14 @@ SOLUTIONS_00_09['01_describing_data'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** One decimal-point recording typo out of 21 measurements '
+                '**How to Read the Figure:** In panel `(a)`, the clean $\\bar{x} \\pm s$ bar (cobalt) '
+                'and both $\\tilde{x} \\pm \\mathrm{MAD}\\mathstrut_{\\sigma}$ bars (cerulean and indigo) '
+                'sit tightly on the dashed $100$ mm target, whereas adding one $1000$ mm typo stretches '
+                'the contaminated $\\bar{x} \\pm s$ bar (crimson) across hundreds of millimeters. Panel '
+                '`(b)` plots those percentage shifts on a logarithmic axis, showing mean and standard '
+                'deviation jumping by orders of magnitude while median and '
+                '$\\mathrm{MAD}\\mathstrut_{\\sigma}$ stay anchored.\n\n'
+                '**Engineering Takeaway:** One decimal-point recording typo out of 21 measurements '
                 '(only 4.8 % bad data) pulls the sample mean upward by more than $+43$ % and inflates '
                 'the sample standard deviation more than sixtyfold, wrecking traditional $\\bar x \\pm '
                 'k s$ screening limits. On the exact same corrupted sample, the median shifts by less '
@@ -347,7 +362,7 @@ SOLUTIONS_00_09['01_describing_data'] = {
                 '$$\n'
                 'G = \\frac{\\max_{1 \\le i \\le N} \\lvert x_i - \\bar{x}\\rvert}{s}, \\qquad\n'
                 'G_{\\mathrm{crit}}(\\alpha, N) = \\frac{N - 1}{\\sqrt{N}}\n'
-                '\\sqrt{\\frac{t_{\\alpha/(2N), N-2}^2}{N - 2 + t_{\\alpha/(2N), N-2}^2}}.\n'
+                '\\sqrt{\\frac{t_{1-\\alpha/(2N), N-2}^2}{N - 2 + t_{1-\\alpha/(2N), N-2}^2}}.\n'
                 '$$\n\n'
                 'When *two* identical high spikes enter the sample together, both enter the denominator '
                 '$s$ and swell it so strongly that $G$ cannot exceed $\\sqrt{(N - 2)(N - 1)/(2N)}$, '
@@ -379,7 +394,7 @@ SOLUTIONS_00_09['01_describing_data'] = {
                 "assert r_two.statistic < r_two.extra['critical_value']"
             ),
             md(
-                '**What the Numbers Mean:** A single $+5\\sigma$ spike at $125.0$ units produces '
+                '**Engineering Takeaway:** A single $+5\\sigma$ spike at $125.0$ units produces '
                 '$G > G_{\\mathrm{crit}}$ with $p < 0.01$ and is flagged right away. Adding a second '
                 'identical spike at $125.0$ units pulls $\\bar x$ upward and swells $s$, driving $G$ '
                 'below $G_{\\mathrm{crit}}$ with $p > 0.05$ so neither bad reading is flagged. Because '
@@ -430,7 +445,7 @@ SOLUTIONS_00_09['01_describing_data'] = {
                 'assert abs(mine20 - 50.0) < abs(x20.mean() - 50.0) - 2.5'
             ),
             md(
-                '**What the Numbers Mean:** At both $n = 20$ where $k = 2$ and $n = 25$ where '
+                '**Engineering Takeaway:** At both $n = 20$ where $k = 2$ and $n = 25$ where '
                 '$k = \\lfloor 2.5 \\rfloor = 2$, our function matches `scipy.stats.trim_mean` to '
                 'within $10^{-14}$ units. Trimming 10 % from each tail removes both high spikes at '
                 '$80.0$ and $95.0$ and brings the center estimate right back to the $50.0$ baseline '
@@ -533,7 +548,12 @@ SOLUTIONS_00_09['02_distributions'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** Across 120 000 simulated batches, the skewness of $\\bar X_n$ at $n = 2$, $5$, and $30$ matches $2 / \\sqrt{n}$, taking values near $1.414$, $0.894$, and $0.365$ within 2 % and following a log-log slope of ${-0.50}$. Notice that at $n = 30$, residual skewness is still $0.365$: the common "having $n \\ge 30$ is enough for a bell curve" rule of thumb still leaves visible right-tail asymmetry when averaging strongly skewed engineering data such as time-to-failure or aerosol particle volume.'
+                '**How to Read the Figure:** Panel `(a)` overlays standardized sample-mean histograms as '
+                'batch size increases from $n = 2$ to $n = 30$, showing the sharp exponential cutoff '
+                'pulling progressively closer to the dashed $N(0, 1)$ bell curve. Panel `(b)` plots '
+                'simulated sample-mean skewness (cobalt circles) on log-log axes directly on top of the '
+                'exact $2 / \\sqrt{n}$ line (dashed crimson) with slope ${-1/2}$.\n\n'
+                '**Engineering Takeaway:** Across 120 000 simulated batches, the skewness of $\\bar X_n$ at $n = 2$, $5$, and $30$ matches $2 / \\sqrt{n}$, taking values near $1.414$, $0.894$, and $0.365$ within 2 % and following a log-log slope of ${-0.50}$. Notice that at $n = 30$, residual skewness is still $0.365$: the common "having $n \\ge 30$ is enough for a bell curve" rule of thumb still leaves visible right-tail asymmetry when averaging strongly skewed engineering data such as time-to-failure or aerosol particle volume.'
             ),
         ],
         [
@@ -582,7 +602,7 @@ SOLUTIONS_00_09['02_distributions'] = {
                 'assert win_rates[200] > win_rates[20] + 0.20'
             ),
             md(
-                '**What the Numbers Mean:** At $n = 20$, the score gap $\\Delta\\mathrm{AIC}$ between '
+                '**Engineering Takeaway:** At $n = 20$, the score gap $\\Delta\\mathrm{AIC}$ between '
                 'the true Weibull curve with $\\beta = 2$ and the runner-up lognormal curve is only '
                 '$0.41 < 2$, and across 120 repeated experiments $\\mathrm{AIC}$ picks Weibull in just '
                 '60.8 % of trials. Expanding the test to $n = 200$ opens a clear '
@@ -633,7 +653,7 @@ SOLUTIONS_00_09['02_distributions'] = {
                 'assert np.isclose(bic_hand, lib.bic, rtol=1e-13, atol=1e-13)'
             ),
             md(
-                '**What the Numbers Mean:** Both summing `scipy.stats.norm.logpdf` across the 40 points '
+                '**Engineering Takeaway:** Both summing `scipy.stats.norm.logpdf` across the 40 points '
                 'and evaluating the closed-form formula match `distributions.fit_best` to $10^{-14}$ '
                 'relative accuracy in $\\ln L$, $\\mathrm{AIC}$, and $\\mathrm{BIC}$. When computing '
                 'likelihood-based scores by hand, always plug in the `ddof=0` spread '
@@ -700,7 +720,7 @@ SOLUTIONS_00_09['03_confidence_and_tolerance_intervals'] = {
                 "assert results['Exponential Exp(1)'][2] > 5.0 * results['Exponential Exp(1)'][1]"
             ),
             md(
-                '**What the Numbers Mean:** On normal bell-curve data at $n = 8$, the nominal 95 % '
+                '**Engineering Takeaway:** On normal bell-curve data at $n = 8$, the nominal 95 % '
                 'Student $t$ interval captures the true mean 95.0 % of the time with balanced 2.5 % '
                 'misses on each side. On right-skewed exponential data at $n = 8$, actual coverage '
                 'drops below 90 % and fails mostly on one side: in nearly 10 % of batches the entire '
@@ -752,7 +772,7 @@ SOLUTIONS_00_09['03_confidence_and_tolerance_intervals'] = {
                 "ax1.set_xlabel(r'Sample size $n$ (-)')\n"
                 "ax1.set_ylabel(r'Two-sided tolerance factor $k_2$ (-)')\n"
                 "ax1.legend(loc='upper right')\n"
-                "plotting.panel_label(ax1, '(a)', 'Monotone convergence of k2')\n"
+                "plotting.panel_label(ax1, '(a)', r'Monotone convergence of $k_2$')\n"
                 '\n'
                 'excess = k2 - z_lim\n'
                 "ax2.loglog(ns, excess, 'o-', color=plotting.COLORS['indigo'], label=r'$k_2(n) - z_{0.995}$')\n"
@@ -762,11 +782,16 @@ SOLUTIONS_00_09['03_confidence_and_tolerance_intervals'] = {
                 "ax2.set_xlabel(r'Sample size $n$ (-)')\n"
                 "ax2.set_ylabel(r'Uncertainty penalty $k_2 - z_{0.995}$ (-)')\n"
                 "ax2.legend(loc='upper right')\n"
-                "plotting.panel_label(ax2, '(b)', 'Asymptotic O(n^-1/2) penalty')\n"
+                "plotting.panel_label(ax2, '(b)', r'Asymptotic $\\mathcal{O}(n^{-1/2})$ penalty')\n"
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** The two-sided 99 %/95 % normal tolerance multiplier drops '
+                '**How to Read the Figure:** Panel `(a)` traces the steep drop of the exact two-sided '
+                '99 %/95 % tolerance multiplier $k_2$ (cobalt circles) from $6.60$ at $n = 5$ down '
+                'toward the dashed large-sample normal limit $z_{0.995} = 2.5758$ (crimson). Panel `(b)` '
+                'plots the excess finite-sample safety margin $k_2(n) - z_{0.995}$ on log-log axes, '
+                'confirming clean $n^{-1/2}$ decay across $n = 5$ to $200$.\n\n'
+                '**Engineering Takeaway:** The two-sided 99 %/95 % normal tolerance multiplier drops '
                 'steadily from $k_2 = 6.598$ at $n = 5$ to $3.355$ at $n = 30$ and $2.816$ at '
                 '$n = 200$, approaching the large-sample floor $z_{0.995} = 2.5758$ with an uncertainty '
                 'margin that shrinks like $1 / \\sqrt{n}$. Qualifying a production lot on just $n = 5$ '
@@ -807,7 +832,7 @@ SOLUTIONS_00_09['03_confidence_and_tolerance_intervals'] = {
                 'assert float(k1_hand[-1]) > z_99'
             ),
             md(
-                '**What the Numbers Mean:** Evaluating the noncentral $t$ quantile directly matches '
+                '**Engineering Takeaway:** Evaluating the noncentral $t$ quantile directly matches '
                 '`describe.tolerance_factor(..., sides=1)` to $10^{-15}$ across all sample sizes and '
                 'converges smoothly toward the one-sided normal cutoff $z_{0.99} = 2.3263$. Because '
                 'all 95 % confidence protection is focused on a single specification floor (such as '
@@ -903,11 +928,16 @@ SOLUTIONS_00_09['04_bootstrap'] = {
                 "ax2.set_xlabel(r'Sample size $n$ (-)')\n"
                 "ax2.set_ylabel('Mean 95 % CI width (MPa)')\n"
                 "ax2.legend(loc='upper right')\n"
-                "plotting.panel_label(ax2, '(b)', 'Root-n interval width scaling')\n"
+                "plotting.panel_label(ax2, '(b)', r'$\\sqrt{n}$ interval width scaling')\n"
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** Quadrupling the sample size from $n = 15$ to $n = 60$ cuts '
+                '**How to Read the Figure:** Panel `(a)` compares the 6000-resample median distributions '
+                'at $n = 15$ (wide coral histogram) and $n = 60$ (tall cobalt histogram) centered around '
+                'the dashed true population median. Panel `(b)` plots average 95 % bootstrap interval '
+                'width across $n = 15$ to $240$ on log-log axes, where the cobalt points follow the '
+                'dashed crimson $1 / \\sqrt{n}$ asymptotic line.\n\n'
+                '**Engineering Takeaway:** Quadrupling the sample size from $n = 15$ to $n = 60$ cuts '
                 'the average 95 % bootstrap interval width for the median nearly in half, with '
                 '$W_{15} / W_{60} = 1.895 \\approx 2$, following the theoretical '
                 '$z_{0.975} / (\\sqrt{n} f(m))$ curve with a log-log slope of ${-0.502}$. Resampling '
@@ -959,7 +989,7 @@ SOLUTIONS_00_09['04_bootstrap'] = {
                 'assert (bca_ci[1] - xbar) > (pct_ci[1] - xbar) > 0.0'
             ),
             md(
-                '**What the Numbers Mean:** The Student $t$ interval enforces exact symmetry around '
+                '**Engineering Takeaway:** The Student $t$ interval enforces exact symmetry around '
                 '$\\bar x$, with an upper-to-lower arm ratio of $1.000$, ignoring the long upper tail. '
                 'Because right-skewed draws cause the uncertainty of $\\bar X$ to grow alongside its '
                 'value, the jackknife skewness score is positive, $\\hat a > 0$, which shifts the '
@@ -1012,7 +1042,7 @@ SOLUTIONS_00_09['04_bootstrap'] = {
                 'assert np.isclose(se_boot, se_delta, rtol=0.04)'
             ),
             md(
-                '**What the Numbers Mean:** Resampling each group separately preserves their distinct '
+                '**Engineering Takeaway:** Resampling each group separately preserves their distinct '
                 'sample sizes $n_1 = 20$ and $n_2 = 25$ along with their group spreads while naturally '
                 'capturing the mild right skew produced by random wiggle in the denominator '
                 '$\\bar Y_b^{\\ast}$. Because the denominator mean near $40$ sits many standard '
@@ -1080,12 +1110,12 @@ SOLUTIONS_00_09['05_hypothesis_tests'] = {
                 '# Plot p-value histograms under H0 (flat Uniform(0, 1)) and H1 (piled near p = 0)\n'
                 'fig, (ax1, ax2) = plotting.figure(1, 2, sharey=True)\n'
                 'for ax, pv, col, lbl, title_str in (\n'
-                "    (ax1, p_h0, plotting.COLORS['cobalt'], '(a)', f'H0 (Delta = 0): {100.0 * type1:.1f} % < 0.05'),\n"
-                "    (ax2, p_h1, plotting.COLORS['coral'], '(b)', f'H1 (Delta = 0.5 sigma): {100.0 * power_emp:.1f} % < 0.05'),\n"
+                "    (ax1, p_h0, plotting.COLORS['cobalt'], '(a)', rf'$H_0$ ($\\Delta = 0$): {100.0 * type1:.1f} % < 0.05'),\n"
+                "    (ax2, p_h1, plotting.COLORS['coral'], '(b)', rf'$H_1$ ($\\Delta = 0.5\\sigma$): {100.0 * power_emp:.1f} % < 0.05'),\n"
                 '):\n'
                 "    ax.hist(pv, bins=20, range=(0.0, 1.0), density=True, color=col, alpha=0.80, edgecolor='white', lw=0.6)\n"
                 "    ax.axhline(1.0, ls='--', lw=1.1, color=plotting.COLORS['ink'], label='Uniform(0, 1)')\n"
-                "    ax.axvline(0.05, ls=':', lw=1.2, color=plotting.COLORS['crimson'], label='alpha = 0.05')\n"
+                "    ax.axvline(0.05, ls=':', lw=1.2, color=plotting.COLORS['crimson'], label=r'$\\alpha = 0.05$')\n"
                 "    ax.set_xlabel(r'Welch two-sided $p$ value (-)')\n"
                 '    plotting.panel_label(ax, lbl, title_str)\n'
                 "ax1.set_ylabel('Probability density (-)')\n"
@@ -1093,7 +1123,12 @@ SOLUTIONS_00_09['05_hypothesis_tests'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** When the two populations have identical means with '
+                '**How to Read the Figure:** Panel `(a)` shows the Welch $p$ value histogram across '
+                '10 000 null experiments with $\\Delta = 0$, tracking the dashed $\\mathrm{Uniform}(0, 1)$ '
+                'height of $1.0$ so roughly 5 % of runs land left of the dotted crimson $\\alpha = 0.05$ '
+                'cutoff. Panel `(b)` shows how a real $\\Delta = 0.5\\sigma$ shift piles $p$ values '
+                'toward zero (coral bars), though a large tail still spills right of $0.05$ at $n = 20$.\n\n'
+                '**Engineering Takeaway:** When the two populations have identical means with '
                 '$\\Delta = 0$, the $p$ value histogram is completely flat across $[0, 1]$ and '
                 'triggers a false alarm where $p < 0.05$ in right around 5.0 % of experiments. When the '
                 'populations differ by $\\Delta = 0.5\\sigma$ with $n = 20$ parts per group, $p$ '
@@ -1144,7 +1179,7 @@ SOLUTIONS_00_09['05_hypothesis_tests'] = {
                 'assert r_tost.ci[1] < margin'
             ),
             md(
-                '**What the Numbers Mean:** Mass spectrometers 1 and 2 differ by $+1.741 \\times '
+                '**Engineering Takeaway:** Mass spectrometers 1 and 2 differ by $+1.741 \\times '
                 '10^{-5}$ g/mol, or $+0.161$ ppm, which Welch\'s $t$ test flags as statistically '
                 'detectable with $p = 2.49 \\times 10^{-4}$ because $n = 24$ ultra-precise replicates '
                 'make the standard error tiny. At the same time, TOST proves practical '
@@ -1196,7 +1231,7 @@ SOLUTIONS_00_09['05_hypothesis_tests'] = {
                 'assert abs(p_perm - p_welch) < 0.002'
             ),
             md(
-                '**What the Numbers Mean:** Across 10 000 random label shuffles, the '
+                '**Engineering Takeaway:** Across 10 000 random label shuffles, the '
                 'distribution-free permutation test gives $\\hat p_{\\mathrm{perm}} = 5.0 \\times '
                 '10^{-4}$, matching Welch\'s $t$ test at $p = 2.5 \\times 10^{-4}$ closely without '
                 'relying on normality assumptions. Using $(c + 1)/(B + 1)$ includes the actual '
@@ -1255,7 +1290,7 @@ SOLUTIONS_00_09['06_power_and_equivalence'] = {
                 'assert abs(pw_mc - pw_exact) < 0.008'
             ),
             md(
-                '**What the Numbers Mean:** Catching a moderate $0.5\\sigma$ shift 90 % of the time at '
+                '**Engineering Takeaway:** Catching a moderate $0.5\\sigma$ shift 90 % of the time at '
                 '$\\alpha = 0.05$ requires $n^{\\ast} = 86$ parts per group (172 measurements total), '
                 'and 25 000 simulated experiments reproduce that 90 % detection rate within '
                 '$\\pm 0.004$. Because required sample size scales roughly with $(\\sigma / \\Delta)^2$ '
@@ -1292,7 +1327,7 @@ SOLUTIONS_00_09['06_power_and_equivalence'] = {
                 'assert 1.95 < (delta_80 / sd_probe) < 2.15'
             ),
             md(
-                '**What the Numbers Mean:** With only $n = 5$ readings per silicon probe, a pairwise '
+                '**Engineering Takeaway:** With only $n = 5$ readings per silicon probe, a pairwise '
                 '$t$ test reaches 80 % detection power only when true probe bias reaches '
                 '$\\Delta_{0.80} = 0.2105$ $\\Omega\\cdot\\mathrm{cm}$, or $2.02\\hat\\sigma$. Thus, '
                 'seeing $p > 0.05$ on `SiRstv.dat` rules out large probe biases above $0.21$ '
@@ -1372,7 +1407,13 @@ SOLUTIONS_00_09['06_power_and_equivalence'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** Across all 13 shift levels from $0$ to $1.5\\sigma$, '
+                '**How to Read the Figure:** Panel `(a)` plots analytical two-sample $t$ power curves '
+                'as per-group size grows, with 10 000-trial Welch Monte Carlo estimates at $n = 15$ '
+                '(crimson circles) lying directly on the exact curve across the dashed 80 % power '
+                'target. Panel `(b)` zooms into the difference between simulated Welch power and exact '
+                'noncentral $t$ power, confirming every point stays inside the shaded 95 % binomial '
+                'Monte Carlo noise band.\n\n'
+                '**Engineering Takeaway:** Across all 13 shift levels from $0$ to $1.5\\sigma$, '
                 'simulated Welch $t$ detection power stays right inside the $\\pm 1.96 '
                 '\\mathrm{SE}\\mathstrut_{\\mathrm{MC}}$ simulation band around `hypothesis.power_t`, '
                 'with a maximum difference under $0.015$. Even when both groups have equal '
@@ -1452,7 +1493,13 @@ SOLUTIONS_00_09['07_linear_regression'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** Leverage $h_i$ traces a clean parabola centered at '
+                '**How to Read the Figure:** Panel `(a)` shows hat-matrix leverage $h_i$ forming a '
+                'symmetric U-shaped parabola around the average ozone concentration (crossing the '
+                'dashed mean leverage $p / n = 2 / 36$ line) and peaking at the highest standard near '
+                '$1000$ ppb. Panel `(b)` plots Cook\'s influence $D_i$ for each calibration run, '
+                'flagging that top-of-range standard (crimson circle) well above the dashed $4 / n$ '
+                'watch threshold.\n\n'
+                '**Engineering Takeaway:** Leverage $h_i$ traces a clean parabola centered at '
                 '$\\bar x$ (summing to $p = 2$ across all 36 standards) and peaks at '
                 '$h_{\\max} = 0.1071$ at the highest concentration point. That top-of-range standard '
                 'at $999.0$ ppb also carries the largest influence score, $D_{\\max} = 0.4748$ — more '
@@ -1507,7 +1554,7 @@ SOLUTIONS_00_09['07_linear_regression'] = {
                 "assert se_ratios['YEAR'] < 0.65"
             ),
             md(
-                '**What the Numbers Mean:** In NIST `Longley`, `GNP` reaches $\\mathrm{VIF} = 1788.5$ '
+                '**Engineering Takeaway:** In NIST `Longley`, `GNP` reaches $\\mathrm{VIF} = 1788.5$ '
                 '(meaning $R_j^2 = 0.99944$ of its variation is duplicated by the other five '
                 'predictors), inflating its slope standard error more than fortyfold. Dropping `GNP` '
                 'shrinks every remaining standard error: `UNEMP` uncertainty plunges by 67.2 % as its '
@@ -1555,7 +1602,7 @@ SOLUTIONS_00_09['07_linear_regression'] = {
                 'assert press_ss > fit.sse'
             ),
             md(
-                '**What the Numbers Mean:** Across all $n = 36$ separate leave-one-out refits on '
+                '**Engineering Takeaway:** Across all $n = 36$ separate leave-one-out refits on '
                 '`Norris.dat`, the shortcut $e_i / (1 - h_i)$ matches explicit deletion refitting to '
                 'within $2.7 \\times 10^{-13}$ ppb. Because dividing by $1 - h_i < 1$ amplifies errors '
                 'at high-leverage boundary points, out-of-sample $\\mathrm{PRESS} = 30.48$ '
@@ -1625,7 +1672,7 @@ SOLUTIONS_00_09['08_calibration_and_nonlinear'] = {
                 'assert np.isclose(w_d3 / w_d1, expected_ratio, rtol=1e-12)'
             ),
             md(
-                "**What the Numbers Mean:** At a monitor reading of $y_0 = 200.0$ ppb, inverting the "
+                "**Engineering Takeaway:** At a monitor reading of $y_0 = 200.0$ ppb, inverting the "
                 'calibration line gives $\\hat x_0 = 199.839$ ppb, removing the instrument\'s slight '
                 'positive offset. Because the calibration slope is pinned down sharply at $t = 2331.6$, '
                 'giving $g = 7.60 \\times 10^{-7} \\ll 1$, the delta-method and exact Fieller '
@@ -1719,6 +1766,7 @@ SOLUTIONS_00_09['08_calibration_and_nonlinear'] = {
                 "ax1.scatter(xc, t_ols, s=22, color=plotting.COLORS['cobalt'], alpha=0.85, label='Unweighted OLS')\n"
                 "for ref_y, ls in ((0.0, '-'), (2.0, '--'), (-2.0, '--')):\n"
                 "    ax1.axhline(ref_y, ls=ls, lw=0.9, color=plotting.COLORS['muted'])\n"
+                "ax1.set_ylim(-3.6, 4.9)\n"
                 "ax1.set_xlabel('Metal distance (in)')\n"
                 "ax1.set_ylabel(r'Studentized residual $t_i$ (-)')\n"
                 "ax1.legend(loc='upper right')\n"
@@ -1738,12 +1786,20 @@ SOLUTIONS_00_09['08_calibration_and_nonlinear'] = {
                 "for ref_y, ls in ((0.0, '-'), (2.0, '--'), (-2.0, '--')):\n"
                 "    ax2.axhline(ref_y, ls=ls, lw=0.9, color=plotting.COLORS['muted'])\n"
                 "ax2.set_xlabel('Metal distance (in)')\n"
-                "ax2.legend(loc='upper left')\n"
+                "ax2.legend(loc='upper center', ncol=2)\n"
                 "plotting.panel_label(ax2, '(b)', 'Weighted studentized residuals')\n"
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** Unweighted fitting produces a distinct funnel: studentized '
+                '**How to Read the Figure:** Panel `(a)` shows unweighted studentized residuals fanning '
+                'into a wide megaphone at short metal distances under $1$ in where ultrasonic echoes are '
+                'loudest, with three points breaking above $+2$ while far-field residuals past $3$ in '
+                'sit compressed near zero. Panel `(b)` compares proportional weighting '
+                '$\\sigma_i \\propto \\hat y_i$ (crimson circles, which reverses the funnel and magnifies '
+                'far-field scatter) against square-root weighting $\\sigma_i \\propto \\hat y_i^{1/2}$ '
+                '(open cerulean triangles, which keeps residual spread nearly uniform inside $\\pm 2.5$ '
+                'across all travel depths).\n\n'
+                '**Engineering Takeaway:** Unweighted fitting produces a distinct funnel: studentized '
                 'residuals at short paths under $1$ in spread $3.61\\times$ wider than at long paths '
                 'above $3$ in because tall echoes carry larger raw noise. Weighting with '
                 '$\\sigma_i \\propto \\hat y_i$ gives quiet far-field echoes stronger leverage on exponential '
@@ -1796,7 +1852,7 @@ SOLUTIONS_00_09['08_calibration_and_nonlinear'] = {
                 'assert np.isclose(loq_hand / lod_hand, 10.0 / 3.3, rtol=1e-14)'
             ),
             md(
-                '**What the Numbers Mean:** Computing slope, residual scatter $s$, $\\mathrm{LOD}$, '
+                '**Engineering Takeaway:** Computing slope, residual scatter $s$, $\\mathrm{LOD}$, '
                 'and $\\mathrm{LOQ}$ from first principles matches `Calibration.lod()` and '
                 '`Calibration.loq()` to $10^{-15}$ mg/L. Below $\\mathrm{LOD} = 0.208$ mg/L, sensor '
                 'readings cannot be separated reliably from a blank zero sample; between '
@@ -1899,7 +1955,12 @@ SOLUTIONS_00_09['09_anova'] = {
                 'plt.show()'
             ),
             md(
-                '**What the Numbers Mean:** One-way ANOVA matches NIST\'s certified $F = 1.1805$ '
+                '**How to Read the Figure:** Panel `(a)` overlays the five replicate wafer readings '
+                '(cerulean dots) with each probe\'s sample mean and pooled 95 % confidence bar around '
+                'the dashed grand mean, showing every interval overlapping the wafer average. Panel '
+                '`(b)` plots all 10 simultaneous 95 % Tukey–Kramer pairwise difference intervals, every '
+                'one of which straddles the dashed zero-bias line.\n\n'
+                '**Engineering Takeaway:** One-way ANOVA matches NIST\'s certified $F = 1.1805$ '
                 'with $p = 0.3494$ to 12 digits, Levene\'s check confirms uniform repeatability across '
                 'probes with $p = 0.9203$, and all 10 simultaneous 95 % Tukey–Kramer intervals cross '
                 'zero. Combined with Chapter 06 Exercise 2, the engineering conclusion is clear: no '
@@ -1959,7 +2020,7 @@ SOLUTIONS_00_09['09_anova'] = {
                 'assert err_lib < 1e-9'
             ),
             md(
-                '**What the Numbers Mean:** The textbook one-pass shortcut loses more than 14 decimal '
+                '**Engineering Takeaway:** The textbook one-pass shortcut loses more than 14 decimal '
                 'digits to catastrophic cancellation, surviving with barely 1.4 accurate digits (a '
                 '4 % relative error on an exact sum, and capable of returning negative variance '
                 'estimates when eight or more leading digits match). Subtracting the sample median '
@@ -2018,7 +2079,7 @@ SOLUTIONS_00_09['09_anova'] = {
                 'assert abs(p_perm - res_param.p_value) < 0.02'
             ),
             md(
-                '**What the Numbers Mean:** Across 10 000 random partitions of the 25 silicon '
+                '**Engineering Takeaway:** Across 10 000 random partitions of the 25 silicon '
                 'resistivity readings, the distribution-free permutation $p$ value of $0.3478$ '
                 'matches the standard $F_{4, 20}$ table value of $p = 0.3494$ well within simulation '
                 'noise. Roughly one out of every three random shuffles produces probe-to-probe '

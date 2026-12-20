@@ -2,8 +2,8 @@ version: 1
 project:
   id: engstat-learning-by-computing-2026
   title: "Engineering Statistics in Python"
-  subtitle: "From Everyday Lab Measurements to Defensible Engineering Decisions — Learned Step by Step in Python"
-  description: "An open textbook of 38 executed Jupyter notebooks (19 chapters and 19 worked-solution tutorials covering 57 exercises) paired with engstat, a NumPy/SciPy engineering statistics library verified against NIST reference datasets and published tables."
+  subtitle: "Volume I · From Everyday Lab Measurements to Defensible Engineering Decisions — Learned Step by Step in Python"
+  description: "Volume I of the Engineering Statistics in Python series (companion to Volume II, engstat-advanced): an open textbook of 38 executed Jupyter notebooks (19 chapters and 19 worked-solution tutorials covering 57 exercises) paired with engstat, a NumPy/SciPy engineering statistics library verified against NIST reference datasets and published tables."
   authors:
     - name: Yanwei Wang
       email: wangyanwei@gmail.com
@@ -133,7 +133,7 @@ project:
         - file: docs/THEORY.md
           title: Mathematical Formulations & Algorithms
         - file: docs/VALIDATION.md
-          title: Reference Validation Report (197 Checks)
+          title: Reference Validation Report (207 Checks)
         - file: docs/references.md
           title: Bibliography & Primary Sources
 site:
@@ -141,3 +141,6 @@ site:
   options:
     folders: true
     outline_maxdepth: 2
+  actions:
+    - title: "Volume II (engstat-advanced)"
+      url: https://ktwyw.github.io/engstat-advanced/

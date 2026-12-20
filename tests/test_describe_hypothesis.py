@@ -200,6 +200,19 @@ def test_tolerance_interval_kinds_and_extreme_regimes(rng):
         describe.tolerance_factor(10, sides=3)
 
 
+def test_tolerance_factor_nct_nonfinite_cornish_fisher_fallback(monkeypatch):
+    monkeypatch.setattr(stats.nct, "ppf", lambda *args, **kwargs: np.nan)
+    # gamma < 0.5 must shift below z_p rather than picking positive quadratic root
+    k_low_conf = describe.tolerance_factor(10, coverage=0.95, conf=0.25, sides=1)
+    assert np.isfinite(k_low_conf)
+    assert k_low_conf < float(stats.norm.ppf(0.95))
+
+    # Small n=2 with high conf=0.999 makes a_coef = 1 - z_gamma^2 / (2 * nu) < 0
+    k_neg_a = describe.tolerance_factor(2, coverage=0.99, conf=0.999, sides=1)
+    assert np.isfinite(k_neg_a)
+    assert k_neg_a > float(stats.norm.ppf(0.99))
+
+
 def test_tolerance_factor_decreases_with_n():
     ks = [describe.tolerance_factor(n, 0.95, 0.95) for n in (5, 10, 50, 200)]
     for earlier, later in zip(ks, ks[1:]):
@@ -305,8 +318,23 @@ def test_conclusion_text(rng):
 def test_f_test_and_levene(rng):
     a = rng.normal(0, 1, 30)
     b = rng.normal(0, 3, 30)
-    assert ht.f_test_variances(a, b).p_value < 0.01
-    assert ht.levene(a, b).p_value < 0.05
+    ft = ht.f_test_variances(a, b, conf=0.90)
+    assert ft.p_value < 0.01
+    assert ft.ci is not None
+    assert ft.ci[0] < ft.estimate < ft.ci[1]
+    assert (ft.p_value < 0.10) == (not (ft.ci[0] <= 1.0 <= ft.ci[1]))
+
+    ft_gt = ht.f_test_variances(b, a, alternative="greater", conf=0.95)
+    assert ft_gt.ci[1] == np.inf
+    assert ft_gt.ci[0] > 1.0
+    ft_lt = ht.f_test_variances(a, b, alternative="less", conf=0.95)
+    assert ft_lt.ci[0] == 0.0
+    assert ft_lt.ci[1] < 1.0
+
+    lev = ht.levene(a, b)
+    assert lev.p_value < 0.05
+    assert lev.df == (1.0, 58.0)
+    assert ht.levene([2.0, 2.0, 2.0], [2.0, 2.0, 2.0]).df == (1.0, 4.0)
 
 
 def test_normality_detects_skew_and_resists_cancellation(rng):
@@ -351,6 +379,15 @@ def test_tost_equivalence_and_not(rng):
     two = ht.tost(rng.normal(0, 1, 30), rng.normal(0, 1, 30), low=-1, high=1)
     assert two.ci[0] < two.estimate
     assert two.estimate < two.ci[1]
+
+    # Sample with p_value between 0.01 and 0.05: significant at conf=0.95, not significant at conf=0.99
+    sample_border = np.array([0.02, 0.09, -0.01, 0.12, 0.04, 0.10, 0.01, 0.11])
+    r95 = ht.tost(sample_border, low=-0.10, high=0.10, conf=0.95)
+    r99 = ht.tost(sample_border, low=-0.10, high=0.10, conf=0.99)
+    assert 0.01 < r99.p_value < 0.05
+    assert r95.significant() is True
+    assert r99.significant() is False
+    assert "alpha = 0.01" in r99.conclusion()
 
 
 def test_power_increases_with_n_and_signed_one_sided_tails():

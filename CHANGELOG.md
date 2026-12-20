@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.2.0] - 2026-12-20
+
+Mathematical hardening, cross-volume API parity, series integration, and visual layout release pairing `engstat` (**Volume I**) with its advanced companion **`engstat-advanced`** (**Volume II**) and expanding stratified reference verification to **207 / 207** checks.
+
+- **Mathematical, numerical, and cross-volume API upgrades (`src/engstat/`, `docs/validate.py`, `tests/`):**
+  - Deduplicated aliased contrast columns up to sign on $2^{k-p}$ fractional factorials in `doe.effects` (exposing full alias chains on `EffectsResult.aliases`) so Lenth's $m$, $d = m/3$, `ME`, and `SME` use exact independent contrast counts.
+  - Enforced physical-unit consistency in `NonlinearFit.predict(..., interval="prediction")` when `sigma` is supplied and added `weights_new` support to `LinearFit.predict`, weighted `LinearFit.vif()`, and scale-safe normalized `Calibration` intervals across $10^{-180}$ to $10^{180}$.
+  - Scaled central-difference steps by $\lvert x_i\rvert$ in `uncertainty.propagate` (with $x_i = 0$ fallback) and rejected unrecognized keys in `uncertainties` and `dof`; made `msa.gauge_rr` median-shifted and scale-invariant via orthogonal interaction contrasts; rejected `NaN`s and 2D arrays in time-ordered `spc` charts and refined large $n$ `d2`/`d3` Gumbel-layer quadrature.
+  - Added `.summary()` across all 21 result classes, universal `datasets.load()` / `datasets.list_datasets()` across all 7 bundled datasets, `engstat.use_style` top-level export, explicit `__all__` across all 16 modules, translucent legend frames in `plotting.py`, and high-leverage $h_{ii}=1$ safe `viz.residual_plots`.
+
+- **Volume I to Volume II (`engstat-advanced`) bridge architecture (`README.md`, `myst.yml`, `docs/intro.md`, `notebooks/`, `solutions/`):**
+  - Identified `engstat` as **Volume I** of the two-volume *Engineering Statistics in Python* series in `README.md`, `myst.yml` (adding a direct `site.actions` header link to Volume II), `docs/intro.md` (adding a four-pillar Volume II roadmap), `notebooks/README.md`, and `solutions/README.md`.
+  - Added chapter-by-chapter **Where to Go Next in Volume II (`engstat-advanced`)** callouts at the close of Chapters `02`, `04`–`11`, `13`–`14`, and `16`–`17` linking directly to the corresponding Volume II chapters on extreme-value theory (GEV/GPD), FDR and conformal prediction, sequential testing (Wald SPRT), MCMC physical calibration, hierarchical multi-lot pooling and model discrepancy, autocorrelated/multivariate/PCA/profile SPC, interval-censored/ALT/degradation/repairable/Weibayes reliability, and FORM/SORM structural reliability.
+- **Notation, equation-to-code, worked-solution, and bibliographic consistency (`docs/`, `notebooks/`, `solutions/`):**
+  - Standardized lower-quantile subscripts — including $t_{1-\alpha/(2n),n-2}$, $t_{1-\alpha/2,\nu}$, $\chi^2_{1-\alpha/2,n-1}$ in the lower-bound denominator of $\sigma$ confidence intervals, and $z_{1-\alpha/2} + z_{1-\beta}$ — across Chapters `01`, `03`, `06`, `08`, and `S01` to match `docs/notation.md` and `docs/THEORY.md` 1-to-1.
+  - Added explicit tie-splitting documentation in Chapter `04` BCa median-bias estimation, documented `conf=0.80` one-sided 90 % exponential MTBF bounds in Chapter `13`, refined display spacing in Chapter `16` / `S16` ATI equations, and updated `docs/THEORY.md` to document local argument-scaled central differences $h_i = \epsilon_{\mathrm{mach}}^{1/3}\lvert x_i\rvert$ (with $x_i = 0$ fallback) in `uncertainty.propagate`.
+  - Unified all 57 worked-solution closing summaries under `**Engineering Takeaway:**`, added `**How to Read the Figure:**` panel `(a)`/`(b)` walkthroughs across all 19 plotted solution exercises (`S00`–`S18`), and standardized mathematical symbols and explicit units across chapter, solution, and gallery plots.
+  - Corrected the Chapter `08` worked-solution table link in `README.md`, fixed the Satterthwaite (1946) DOI (`10.2307/3002019`) in Chapter `05`, updated `DATA_LICENSE.md` to reference modular `notebooks/_chapters_*.py` and `solutions/_solutions_*.py` sources at `v1.2.0`, attributed J. Ehrstein & M. C. Croarkin (`SiRstv`) and J. Norris (`Norris`) in `docs/references.md`, and added Siegmund (1985) *Sequential Analysis* (`74` primary sources total).
+- **Figure legend and headroom layout fixes (`notebooks/`, `solutions/`, `showcase/make_gallery.py`):**
+  - Widened horizontal/vertical limits and repositioned legends in Chapter `04` Fig. 4.1(a), Chapter `06` Fig. 6.2(b), Chapter `12` Fig. 12.1(b), Chapter `16` Fig. 16.2(a), and Solution `S08` Exercise 2 Fig. (b) to eliminate legend-to-threshold overlaps, and updated `showcase/make_gallery.py` labels to LaTeX math symbols and explicit units.
+
 ## 1.1.0 (2026-12-20)
 
 Pedagogical clarity and book-organization release focused on making the textbook and documentation approachable from first principles while preserving all 197 reference checks and numerical guarantees.

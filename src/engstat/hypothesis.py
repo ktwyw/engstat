@@ -20,6 +20,23 @@ from scipy import stats
 
 from ._common import as_1d, as_2d, as_int_param, as_paired_1d, as_real_float, check_alpha, check_conf
 
+__all__ = [
+    "TestResult",
+    "chi2_independence",
+    "f_test_variances",
+    "grubbs",
+    "levene",
+    "mann_whitney",
+    "normality",
+    "power_t",
+    "sample_size_t",
+    "t_test_1samp",
+    "t_test_2samp",
+    "t_test_paired",
+    "tost",
+    "wilcoxon_signed_rank",
+]
+
 _ALTERNATIVES = ("two-sided", "greater", "less")
 
 
@@ -75,17 +92,18 @@ class TestResult:
     ci: tuple[float, float] | None = None
     alternative: str = "two-sided"
     extra: dict = field(default_factory=dict)
+    _default_alpha: float = field(default=0.05, repr=False)
 
-    def significant(self, alpha: float = 0.05) -> bool:
-        a = check_alpha(alpha)
+    def significant(self, alpha: float | None = None) -> bool:
+        a = self._default_alpha if alpha is None else check_alpha(alpha)
         return bool(self.p_value < a)
 
-    def conclusion(self, alpha: float = 0.05) -> str:
-        a = check_alpha(alpha)
+    def conclusion(self, alpha: float | None = None) -> str:
+        a = self._default_alpha if alpha is None else check_alpha(alpha)
         verdict = "reject H0" if self.significant(a) else "do not reject H0"
         return f"{self.name}: p = {self.p_value:.4g} -> {verdict} at alpha = {a:g}"
 
-    def __str__(self) -> str:
+    def summary(self) -> str:
         lines = [
             f"{self.name}",
             f"  statistic = {self.statistic:.6g}",
@@ -97,6 +115,9 @@ class TestResult:
             ci = f"  [{self.ci[0]:.6g}, {self.ci[1]:.6g}]" if self.ci else ""
             lines.append(f"  estimate  = {self.estimate:.6g}{ci}")
         return "\n".join(lines)
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _t_ci(est: float, se: float, df: float, conf: float, alternative: str) -> tuple[float, float]:
@@ -205,9 +226,13 @@ def t_test_paired(
     return res
 
 
-def f_test_variances(x, y, alternative: str = "two-sided") -> TestResult:
-    """F test of H0: var(x) = var(y). Sensitive to non-normality; consider :func:`levene`."""
+def f_test_variances(x, y, alternative: str = "two-sided", conf: float = 0.95) -> TestResult:
+    """F test of H0: var(x) = var(y) with exact F-ratio confidence interval.
+
+    Sensitive to non-normality; consider :func:`levene` for non-Gaussian samples.
+    """
     alt = _check_alternative(alternative)
+    alpha = 1.0 - check_conf(conf)
     a, b = as_1d(x, "x", 2), as_1d(y, "y", 2)
     _, scale_a, _, _, u_sd_a = _sample_moments(a)
     _, scale_b, _, _, u_sd_b = _sample_moments(b)
@@ -217,21 +242,30 @@ def f_test_variances(x, y, alternative: str = "two-sided") -> TestResult:
 
     if sd_a == 0.0 and sd_b == 0.0:
         f_stat, p_val = 1.0, 1.0
+        ci: tuple[float, float] = (0.0, float(np.inf))
     elif sd_b == 0.0:
         f_stat = float(np.inf)
         p_val = 0.0 if alt in ("two-sided", "greater") else 1.0
+        ci = (0.0, float(np.inf)) if alt == "less" else (float(np.inf), float(np.inf))
     elif sd_a == 0.0:
         f_stat = 0.0
         p_val = 0.0 if alt in ("two-sided", "less") else 1.0
+        ci = (0.0, float(np.inf)) if alt == "greater" else (0.0, 0.0)
     else:
         f_stat = float((sd_a / sd_b) ** 2)
         if alt == "greater":
             p_val = float(stats.f.sf(f_stat, d1, d2))
+            ci = (float(f_stat / stats.f.isf(alpha, d1, d2)), float(np.inf))
         elif alt == "less":
             p_val = float(stats.f.cdf(f_stat, d1, d2))
+            ci = (0.0, float(f_stat / stats.f.ppf(alpha, d1, d2)))
         else:
             p_val = float(min(1.0, 2.0 * min(stats.f.cdf(f_stat, d1, d2), stats.f.sf(f_stat, d1, d2))))
-    return TestResult("F test for equal variances", f_stat, p_val, (d1, d2), f_stat, None, alt)
+            ci = (
+                float(f_stat / stats.f.isf(alpha / 2.0, d1, d2)),
+                float(f_stat / stats.f.ppf(alpha / 2.0, d1, d2)),
+            )
+    return TestResult("F test for equal variances", f_stat, p_val, (d1, d2), f_stat, ci, alt)
 
 
 def levene(*groups) -> TestResult:
@@ -239,25 +273,26 @@ def levene(*groups) -> TestResult:
     if len(groups) < 2:
         raise ValueError("levene requires at least two groups.")
     gs = [as_1d(g, f"group {i + 1}", min_n=2) for i, g in enumerate(groups)]
+    df_b = len(gs) - 1
+    df_w = int(sum(g.size for g in gs) - len(gs))
+    df_pair = (float(df_b), float(df_w))
     devs = [np.abs(g - float(np.median(g))) for g in gs]
     max_dev = max(float(np.max(d)) for d in devs)
     if max_dev == 0.0:
-        return TestResult("Levene (Brown-Forsythe) test", 0.0, 1.0)
+        return TestResult("Levene (Brown-Forsythe) test", 0.0, 1.0, df=df_pair)
     z_groups = [d / max_dev for d in devs]
     z_means = [float(np.mean(z)) for z in z_groups]
     ss_w = float(sum(np.sum((z - zm) ** 2) for z, zm in zip(z_groups, z_means)))
     z_all = np.concatenate(z_groups)
     z_grand = float(np.mean(z_all))
     ss_b = float(sum(z.size * (zm - z_grand) ** 2 for z, zm in zip(z_groups, z_means)))
-    df_b = len(z_groups) - 1
-    df_w = int(z_all.size - len(z_groups))
     if ss_w == 0.0:
         if ss_b == 0.0:
-            return TestResult("Levene (Brown-Forsythe) test", 0.0, 1.0)
-        return TestResult("Levene (Brown-Forsythe) test", float(np.inf), 0.0)
+            return TestResult("Levene (Brown-Forsythe) test", 0.0, 1.0, df=df_pair)
+        return TestResult("Levene (Brown-Forsythe) test", float(np.inf), 0.0, df=df_pair)
     f_stat = float((ss_b / df_b) / (ss_w / df_w))
     p_val = float(stats.f.sf(f_stat, df_b, df_w))
-    return TestResult("Levene (Brown-Forsythe) test", f_stat, p_val)
+    return TestResult("Levene (Brown-Forsythe) test", f_stat, p_val, df=df_pair)
 
 
 def chi2_independence(table) -> TestResult:
@@ -396,7 +431,7 @@ def tost(
         p_val = float(max(p_low, p_high))
         ci = (float(est - h), float(est + h))
 
-    res = TestResult("TOST equivalence test", stat, p_val, df, est, ci)
+    res = TestResult("TOST equivalence test", stat, p_val, df, est, ci, _default_alpha=alpha)
     res.extra.update(low=low_f, high=high_f, p_low=p_low, p_high=p_high)
     return res
 

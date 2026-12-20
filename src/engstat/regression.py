@@ -20,12 +20,24 @@ from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy import optimize, stats
 
 from ._common import _reject_bool_complex, as_1d, as_2d, as_int_param, as_paired_1d, as_real_float, check_conf, table
+
+__all__ = [
+    "Calibration",
+    "DemingFit",
+    "LinearFit",
+    "NonlinearFit",
+    "deming",
+    "linear",
+    "nonlinear",
+    "ols",
+    "polynomial",
+]
 
 
 def _safe_col_equilibrate(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -95,7 +107,12 @@ class LinearFit:
         if n_pos <= self.p:
             raise ValueError("Need more positively weighted observations than parameters.")
 
-        self.has_intercept = bool(has_intercept)
+        if not isinstance(has_intercept, (bool, np.bool_)):
+            raise TypeError("has_intercept must be a boolean.")
+        pos_mask = self.w > 0.0
+        ones_cols = [j for j in range(self.p) if bool(np.all(X_arr[pos_mask, j] == 1.0))]
+        self.has_intercept = bool(has_intercept) and len(ones_cols) > 0
+        self._intercept_col: int | None = ones_cols[0] if self.has_intercept else None
         self.df_resid = self.n - self.p
         self._center_info: tuple | None = None
         self._poly_u: tuple | None = None
@@ -186,7 +203,9 @@ class LinearFit:
                 g0_vec = np.append(g0, self.sigma / np.sqrt(w_sum))
                 g0_max = float(np.max(np.abs(g0_vec)))
                 se0 = 0.0 if g0_max == 0.0 else float(g0_max * np.sqrt(np.sum((g0_vec / g0_max) ** 2)))
-                se1 = np.sqrt(np.sum(G1 * G1, axis=1))
+                g1_max = np.max(np.abs(G1), axis=1)
+                g1_den = np.where(g1_max == 0.0, 1.0, g1_max)[:, None]
+                se1 = np.where(g1_max == 0.0, 0.0, g1_max * np.sqrt(np.sum((G1 / g1_den) ** 2, axis=1)))
                 self.se = np.concatenate([[se0], se1])
 
                 with np.errstate(over="ignore", under="ignore"):
@@ -243,7 +262,9 @@ class LinearFit:
 
             full_col_scale = col_scale_norm * np.sqrt(w_max)
             G = (Vt.T / S[None, :]) * (self.sigma / full_col_scale)[:, None]
-            self.se = np.sqrt(np.sum(G * G, axis=1))
+            g_max = np.max(np.abs(G), axis=1)
+            g_den = np.where(g_max == 0.0, 1.0, g_max)[:, None]
+            self.se = np.where(g_max == 0.0, 0.0, g_max * np.sqrt(np.sum((G / g_den) ** 2, axis=1)))
             with np.errstate(over="ignore", under="ignore"):
                 self.cov = G @ G.T
                 H = (Vt.T / S[None, :]) / full_col_scale[:, None]
@@ -306,9 +327,10 @@ class LinearFit:
         h = float(stats.t.isf((1.0 - check_conf(conf)) / 2.0, self.df_resid)) * self.se
         return np.column_stack([self.coef - h, self.coef + h])
 
-    def predict(self, X_new, interval: str | None = None, conf: float = 0.95):
+    def predict(self, X_new, interval: str | None = None, conf: float = 0.95, weights_new=None):
         """Predictions; with interval='confidence' (mean response) or 'prediction' (new observation)
-        returns (mean, lower, upper).
+        returns (mean, lower, upper). Optional ``weights_new`` specifies inverse-variance weights for
+        new observations in weighted prediction intervals.
         """
         raw = np.asarray(X_new)
         _reject_bool_complex(raw, "X_new")
@@ -318,6 +340,32 @@ class LinearFit:
         Xn = np.atleast_2d(arr)
         if Xn.ndim != 2 or Xn.shape[1] != self.p:
             raise ValueError(f"X_new must have {self.p} columns matching the fitted design matrix, got {Xn.shape}.")
+
+        w_new_val: np.ndarray | float | None = None
+        if weights_new is not None:
+            rw_new = np.asarray(weights_new)
+            _reject_bool_complex(rw_new, "weights_new")
+            wn_arr = np.asarray(rw_new, dtype=float)
+            if not np.isfinite(wn_arr).all() or np.any(wn_arr <= 0.0):
+                raise ValueError("weights_new must contain finite, strictly positive numeric values.")
+            if wn_arr.ndim == 0:
+                w_new_val = float(wn_arr)
+            elif wn_arr.ndim == 1 and wn_arr.size == Xn.shape[0]:
+                w_new_val = wn_arr
+            else:
+                raise ValueError(
+                    f"weights_new must be a positive scalar or 1D array of length {Xn.shape[0]}, "
+                    f"got shape {wn_arr.shape}."
+                )
+
+        def _prediction_noise_sd() -> np.ndarray | float:
+            if w_new_val is not None:
+                return self.sigma / np.sqrt(w_new_val)
+            if self.w is not None:
+                w_pos = self.w[self.w > 0.0]
+                w_eff = float(w_pos[0]) if (w_pos.size > 0 and np.allclose(w_pos, w_pos[0])) else 1.0
+                return self.sigma / np.sqrt(w_eff)
+            return self.sigma
 
         use_poly = False
         if self._poly_u is not None and self.p >= 2 and np.all(Xn[:, 0] == 1.0):
@@ -364,7 +412,7 @@ class LinearFit:
             if interval == "confidence":
                 se = se_mean
             elif interval == "prediction":
-                se = np.hypot(se_mean, self.sigma)
+                se = np.hypot(se_mean, _prediction_noise_sd())
             else:
                 raise ValueError("interval must be None, 'confidence', or 'prediction'.")
             h = float(stats.t.isf((1.0 - check_conf(conf)) / 2.0, self.df_resid)) * se
@@ -378,7 +426,7 @@ class LinearFit:
         if interval == "confidence":
             se = np.sqrt(var_mean)
         elif interval == "prediction":
-            se = np.sqrt(var_mean + self.sigma**2)
+            se = np.hypot(np.sqrt(var_mean), _prediction_noise_sd())
         else:
             raise ValueError("interval must be None, 'confidence', or 'prediction'.")
         h = float(stats.t.isf((1.0 - check_conf(conf)) / 2.0, self.df_resid)) * se
@@ -439,25 +487,38 @@ class LinearFit:
 
     def vif(self) -> dict[str, float]:
         """Variance inflation factors of the predictors (> 10 indicates serious multicollinearity)."""
-        start = 1 if self.has_intercept else 0
-        Z = self.X[:, start:]
-        if Z.shape[1] < 2:
-            return {self.names[start]: 1.0} if Z.shape[1] == 1 else {}
+        if self.has_intercept:
+            ic = 0 if getattr(self, "_intercept_col", None) is None else int(self._intercept_col)
+            pred_idx = [j for j in range(self.p) if j != ic]
+        else:
+            pred_idx = list(range(self.p))
+        if len(pred_idx) < 2:
+            return {self.names[pred_idx[0]]: 1.0} if len(pred_idx) == 1 else {}
+        pred_names = [self.names[j] for j in pred_idx]
+        pos = (self.w > 0.0) if self.w is not None else np.ones(self.n, dtype=bool)
+        Z = self.X[pos][:, pred_idx]
+        w_pos = self.w[pos] if self.w is not None else np.ones(Z.shape[0], dtype=float)
+        wn = w_pos / float(np.max(w_pos))
+        wn_sum = float(np.sum(wn))
+        swn = np.sqrt(wn)
+
         d = Z - np.median(Z, axis=0)[None, :]
         d_max = np.max(np.abs(d), axis=0)
         if np.any(d_max == 0.0):
-            return {nm: float(np.inf) for nm in self.names[start:]}
+            return {nm: float(np.inf) for nm in pred_names}
         u = d / d_max[None, :]
-        u = u - np.mean(u, axis=0)[None, :]
-        u_norm = np.sqrt(np.sum(u * u, axis=0))
-        if np.any(u_norm == 0.0):
-            return {nm: float(np.inf) for nm in self.names[start:]}
-        Q = u / u_norm[None, :]
+        u_bar = (wn[:, None] * u).sum(axis=0) / wn_sum
+        uc = u - u_bar[None, :]
+        uw = uc * swn[:, None]
+        uw_norm = np.sqrt(np.sum(uw * uw, axis=0))
+        if np.any(uw_norm == 0.0):
+            return {nm: float(np.inf) for nm in pred_names}
+        Q = uw / uw_norm[None, :]
         _, Sq, Vqt = np.linalg.svd(Q, full_matrices=False)
         if Sq[-1] <= max(Q.shape) * float(np.finfo(float).eps) * Sq[0]:
-            return {nm: float(np.inf) for nm in self.names[start:]}
+            return {nm: float(np.inf) for nm in pred_names}
         vifs = np.sum((Vqt.T / Sq[None, :]) ** 2, axis=1)
-        return {nm: float(v) for nm, v in zip(self.names[start:], vifs)}
+        return {nm: float(v) for nm, v in zip(pred_names, vifs)}
 
     def anova_table(self) -> str:
         rows = [
@@ -603,16 +664,30 @@ class Calibration:
         self.slope = float(self.fit.coef[1])
 
         self.w_sum = float(np.sum(w))
+        w_max = float(np.max(w))
+        wn = w / w_max
+        wn_sum = float(np.sum(wn))
+
         x_med = float(np.median(self.x))
         dx = self.x - x_med
-        dx_bar = float(np.sum(w * dx) / self.w_sum)
-        self.xbar = float(x_med + dx_bar)
+        self._x_scale = float(np.max(np.abs(dx)))
+        ux = dx / self._x_scale
+        ux_bar = float(np.sum(wn * ux) / wn_sum)
+        self.xbar = float(x_med + self._x_scale * ux_bar)
+        uc = ux - ux_bar
+        self._w_max = w_max
+        self._suu_wn = float(np.sum(wn * (uc * uc)))
+        self._sqrt_sxx = float(self._x_scale * np.sqrt(w_max * self._suu_wn))
 
         y_med = float(np.median(self.y))
         dy = self.y - y_med
-        dy_bar = float(np.sum(w * dy) / self.w_sum)
-        self.ybar = float(y_med + dy_bar)
-        self.sxx = float(np.sum(w * (dx - dx_bar) ** 2))
+        dy_scale = float(np.max(np.abs(dy)))
+        if dy_scale == 0.0:
+            self.ybar = y_med
+        else:
+            uy_bar = float(np.sum(wn * (dy / dy_scale)) / wn_sum)
+            self.ybar = float(y_med + dy_scale * uy_bar)
+        self.sxx = float(self._sqrt_sxx * self._sqrt_sxx)
 
     def concentration(
         self,
@@ -663,9 +738,12 @@ class Calibration:
             return x0, x0, x0
 
         t_crit = float(stats.t.isf((1.0 - c) / 2.0, f.df_resid))
-        se_b = f.sigma / np.sqrt(self.sxx)
-        g = float((t_crit * se_b / self.slope) ** 2)
+        sqrt_sxx = self._sqrt_sxx
+        ratio_b = f.sigma / (abs(self.slope) * sqrt_sxx)
+        g = float((t_crit * ratio_b) ** 2)
         v0 = 1.0 / (m * w0) + 1.0 / self.w_sum
+        sigma_over_b = f.sigma / abs(self.slope)
+        u_d0 = d0 / sqrt_sxx
 
         if meth == "fieller":
             if g >= 1.0:
@@ -673,7 +751,7 @@ class Calibration:
                     "Calibration slope is not significantly non-zero at this confidence level "
                     "(Fieller g >= 1; confidence region is unbounded)."
                 )
-            rad = (t_crit * f.sigma / abs(self.slope)) * np.sqrt((1.0 - g) * v0 + (d0 * d0) / self.sxx)
+            rad = (t_crit * sigma_over_b) * float(np.hypot(np.sqrt((1.0 - g) * v0), u_d0))
             lo = float(self.xbar + (d0 - rad) / (1.0 - g))
             hi = float(self.xbar + (d0 + rad) / (1.0 - g))
             return x0, lo, hi
@@ -685,7 +763,7 @@ class Calibration:
                 RuntimeWarning,
                 stacklevel=2,
             )
-        s_x0 = (f.sigma / abs(self.slope)) * np.sqrt(v0 + (d0 * d0) / self.sxx)
+        s_x0 = sigma_over_b * float(np.hypot(np.sqrt(v0), u_d0))
         h = t_crit * s_x0
         return x0, float(x0 - h), float(x0 + h)
 
@@ -700,6 +778,17 @@ class Calibration:
         if self.slope == 0.0:
             raise ValueError("Calibration slope is zero; LOQ is undefined.")
         return float(10.0 * self.fit.sigma / abs(self.slope))
+
+    def summary(self) -> str:
+        lod_s = f"{self.lod():.4g}" if self.slope != 0.0 else "undef"
+        loq_s = f"{self.loq():.4g}" if self.slope != 0.0 else "undef"
+        return (
+            f"Calibration curve (n = {self.x.size}): signal = {self.intercept:.6g} + {self.slope:.6g} * concentration\n"
+            f"  R^2 = {self.fit.r2:.6f}, residual s = {self.fit.sigma:.6g}, LOD = {lod_s}, LOQ = {loq_s}"
+        )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 # ---------------------------------------------------------------------------- nonlinear
@@ -717,13 +806,20 @@ class NonlinearFit:
     r2: float
     x: np.ndarray
     y: np.ndarray
+    _s_reduced: float | None = field(default=None, repr=False)
+    _pred_sigma: float | None = field(default=None, repr=False)
 
     def conf_int(self, conf: float = 0.95) -> np.ndarray:
         h = float(stats.t.isf((1.0 - check_conf(conf)) / 2.0, self.df_resid)) * self.se
         return np.column_stack([self.params - h, self.params + h])
 
-    def predict(self, x_new, interval: str | None = None, conf: float = 0.95):
-        """Predictions; confidence/prediction bands from the delta method (linearised model)."""
+    def predict(self, x_new, interval: str | None = None, conf: float = 0.95, sigma_new=None):
+        """Predictions; confidence/prediction bands from the delta method (linearised model).
+
+        For weighted fits (``nonlinear(..., sigma=...)``), ``sigma_new`` optionally specifies the
+        prior uncertainty scale at ``x_new`` so the new-observation variance is
+        ``(s_reduced * sigma_new) ** 2`` in physical ``y^2`` units.
+        """
         is_scalar = np.ndim(x_new) == 0
         if is_scalar:
             xv = as_real_float(x_new, "x_new")
@@ -736,10 +832,28 @@ class NonlinearFit:
                 raise ValueError("x_new must contain only finite numeric values.")
 
         mean_arr = np.asarray(self.func(x_eval, *self.params), dtype=float)
-        if interval is None:
-            return float(mean_arr.ravel()[0]) if is_scalar else mean_arr
-
         mean_flat = mean_arr.ravel()
+
+        sig_new_flat: np.ndarray | float | None = None
+        if sigma_new is not None:
+            rs_new = np.asarray(sigma_new)
+            _reject_bool_complex(rs_new, "sigma_new")
+            sn_arr = np.asarray(rs_new, dtype=float)
+            if not np.isfinite(sn_arr).all() or np.any(sn_arr <= 0.0):
+                raise ValueError("sigma_new must contain finite, strictly positive numeric values.")
+            if sn_arr.ndim == 0:
+                sig_new_flat = float(sn_arr)
+            elif sn_arr.size == mean_flat.size:
+                sig_new_flat = sn_arr.ravel()
+            else:
+                raise ValueError(
+                    f"sigma_new must be a positive scalar or match prediction count ({mean_flat.size}), "
+                    f"got shape {sn_arr.shape}."
+                )
+
+        if interval is None:
+            return float(mean_flat[0]) if is_scalar else mean_arr
+
         J = np.empty((mean_flat.size, self.params.size), dtype=float)
         for j, p_val in enumerate(self.params):
             step = 1e-6 * max(abs(float(p_val)), 1e-8)
@@ -752,10 +866,17 @@ class NonlinearFit:
 
         var = np.maximum(0.0, np.einsum("ij,jk,ik->i", J, self.cov, J))
         if interval == "prediction":
-            var = var + self.sigma**2
-        elif interval != "confidence":
+            if sig_new_flat is not None:
+                scale_factor = 1.0 if self._s_reduced is None else self._s_reduced
+                obs_sd = scale_factor * sig_new_flat
+            else:
+                obs_sd = self.sigma if self._pred_sigma is None else self._pred_sigma
+            se_vec = np.hypot(np.sqrt(var), obs_sd)
+        elif interval == "confidence":
+            se_vec = np.sqrt(var)
+        else:
             raise ValueError("interval must be None, 'confidence', or 'prediction'.")
-        h = float(stats.t.isf((1.0 - check_conf(conf)) / 2.0, self.df_resid)) * np.sqrt(var)
+        h = float(stats.t.isf((1.0 - check_conf(conf)) / 2.0, self.df_resid)) * se_vec
 
         if is_scalar:
             m0 = float(mean_flat[0])
@@ -804,14 +925,17 @@ def nonlinear(func, x, y, p0, names=None, sigma=None, bounds=(-np.inf, np.inf)) 
 
     if sigma is None:
         sig_arg = None
+        sig_scalar: float | None = None
         w = np.ones(y_arr.size, dtype=float)
     elif np.ndim(sigma) == 0:
         sig_val = as_real_float(sigma, "sigma")
         if sig_val <= 0.0:
             raise ValueError("sigma must be strictly positive.")
+        sig_scalar = sig_val
         sig_arg = np.full(y_arr.size, sig_val, dtype=float)
         w = 1.0 / (sig_arg * sig_arg)
     else:
+        sig_scalar = None
         sig_arg = as_1d(sigma, "sigma", min_n=y_arr.size, allow_nan=False)
         if sig_arg.size != y_arr.size:
             raise ValueError("sigma must have the same length as y.")
@@ -859,7 +983,20 @@ def nonlinear(func, x, y, p0, names=None, sigma=None, bounds=(-np.inf, np.inf)) 
     resid = y_arr - np.asarray(func(x_arr, *popt), dtype=float).ravel()
     df = int(y_arr.size - popt.size)
     sse = float(np.sum(w * resid * resid))
-    s = float(np.sqrt(sse / df))
+    s_red = float(np.sqrt(sse / df))
+    if sig_arg is None:
+        s_out = s_red
+        s_reduced_attr = None
+        pred_sigma = s_red
+    elif sig_scalar is not None:
+        s_phys = float(s_red * sig_scalar)
+        s_out = s_phys
+        s_reduced_attr = s_red
+        pred_sigma = s_phys
+    else:
+        s_out = s_red
+        s_reduced_attr = s_red
+        pred_sigma = float(s_red * float(np.median(sig_arg)))
 
     w_sum = float(np.sum(w))
     y_med = float(np.median(y_arr))
@@ -868,7 +1005,20 @@ def nonlinear(func, x, y, p0, names=None, sigma=None, bounds=(-np.inf, np.inf)) 
     sst = float(np.sum(w * (dy - dy_bar) ** 2))
     r2 = float(1.0 - sse / sst) if sst > 0.0 else (1.0 if sse == 0.0 else float(np.nan))
 
-    return NonlinearFit(func, names_list, popt, pcov, se, s, df, r2, x_arr, y_arr)
+    return NonlinearFit(
+        func,
+        names_list,
+        popt,
+        pcov,
+        se,
+        s_out,
+        df,
+        r2,
+        x_arr,
+        y_arr,
+        _s_reduced=s_reduced_attr,
+        _pred_sigma=pred_sigma,
+    )
 
 
 # ---------------------------------------------------------------------------- Deming
@@ -878,6 +1028,16 @@ class DemingFit:
     slope: float
     intercept_ci: tuple[float, float]
     slope_ci: tuple[float, float]
+
+    def summary(self) -> str:
+        return (
+            f"Deming regression:\n"
+            f"  intercept = {self.intercept:.6g}  [{self.intercept_ci[0]:.6g}, {self.intercept_ci[1]:.6g}]\n"
+            f"  slope     = {self.slope:.6g}  [{self.slope_ci[0]:.6g}, {self.slope_ci[1]:.6g}]"
+        )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _scaled_std_1d(v: np.ndarray) -> float:

@@ -27,11 +27,21 @@ def test_minimal_import_isolation():
 def test_data_files_available_and_readable():
     names = datasets.available()
     all_names = datasets.available(include_in_memory=True)
+    assert datasets.list_datasets() == all_names
+    assert len(datasets.list_datasets()) == 7
     assert "filtration" not in names
     assert "filtration" in all_names
+    assert "Chapter 10" in datasets.info("filtration")
+    assert "Chapters 10 and 16" not in datasets.info("filtration")
     for name in ("SiRstv.dat", "AtmWtAg.dat", "Norris.dat", "Chwirut2.dat", "tensile_tests_messy.csv"):
         assert name in names
         assert len(datasets.info(name)) > 10
+    assert datasets.path("longley") == datasets.path("longley.csv")
+    assert datasets.path("Norris") == datasets.path("Norris.dat")
+    for stem in ("longley", "filtration", "Norris", "Chwirut2", "SiRstv", "AtmWtAg", "tensile_tests_messy"):
+        loaded = datasets.load(stem)
+        assert isinstance(loaded, dict) and len(loaded) > 0
+    assert datasets.load("tensile_tests_messy")["specimen_id"].size == 92
     assert np.loadtxt(datasets.path("AtmWtAg.dat"), skiprows=60).shape == (48, 2)
     assert np.loadtxt(datasets.path("Norris.dat"), skiprows=60).shape == (36, 2)
     with pytest.raises(KeyError):
@@ -221,3 +231,87 @@ def test_doe_response_surface_multiscale_natural_units_and_planar_ridge():
     assert rs_nat.quadratic[1, 1] == pytest.approx(-2.5e-7, rel=1e-9)
     expected_intercept = 92.0 - 4.0 * (2.3**2) - 2.5e-7 * (18000.0**2)
     assert rs_nat.intercept == pytest.approx(expected_intercept, rel=1e-9)
+
+
+def test_cross_volume_api_parity_exports_and_summaries():
+    import importlib
+
+    import engstat
+    from engstat import describe, hypothesis, msa, reliability, sampling, spc, uncertainty
+
+    assert engstat.__version__ == "1.2.0"
+    assert "use_style" in engstat.__all__
+
+    all_16_modules = (
+        "engstat",
+        "engstat._common",
+        "engstat.describe",
+        "engstat.distributions",
+        "engstat.hypothesis",
+        "engstat.regression",
+        "engstat.anova",
+        "engstat.doe",
+        "engstat.spc",
+        "engstat.msa",
+        "engstat.sampling",
+        "engstat.reliability",
+        "engstat.uncertainty",
+        "engstat.datasets",
+    )
+    lazy_viz_syms = {
+        "plotting",
+        "viz",
+        "figure",
+        "palette",
+        "panel_label",
+        "set_plot_style",
+        "slope_triangle",
+        "use_style",
+    }
+    for mod_name in all_16_modules:
+        mod = importlib.import_module(mod_name)
+        assert hasattr(mod, "__all__") and len(mod.__all__) > 0
+        for sym in mod.__all__:
+            if mod_name == "engstat" and sym in lazy_viz_syms:
+                continue
+            assert hasattr(mod, sym), f"{mod_name} missing {sym}"
+
+    if importlib.util.find_spec("matplotlib") is not None:
+        for viz_mod_name in ("engstat.plotting", "engstat.viz"):
+            vmod = importlib.import_module(viz_mod_name)
+            assert hasattr(vmod, "__all__") and len(vmod.__all__) > 0
+            for sym in vmod.__all__:
+                assert hasattr(vmod, sym)
+        assert callable(engstat.use_style)
+
+    # Verify .summary() -> str and str(obj) == obj.summary() across all result classes
+    rng = np.random.default_rng(123)
+    x_pos = rng.lognormal(1.0, 0.3, 30)
+    x_nl = np.linspace(0, 2, 8)
+    instances = [
+        describe.summary(x_pos),
+        dist.fit_best(x_pos)[0],
+        hypothesis.t_test_1samp(x_pos, 2.0),
+        rg.linear(np.arange(10.0), 1.0 + 2.0 * np.arange(10.0) + rng.normal(0, 0.1, 10)),
+        rg.Calibration([0.0, 1.0, 2.0, 4.0], [0.01, 1.02, 1.98, 4.01]),
+        rg.nonlinear(lambda x, a, b: a * np.exp(-b * x), x_nl, np.exp(-x_nl) + rng.normal(0, 0.01, 8), [1.1, 0.9]),
+        rg.deming([1.0, 2.0, 3.0, 4.0], [1.1, 1.9, 3.1, 3.9]),
+        anova.one_way([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]),
+        doe.effects(doe.full_factorial(3), rng.normal(size=8)),
+        doe.response_surface(doe.central_composite(2, center=3), rng.normal(size=11)),
+        spc.imr(x_pos)[0],
+        spc.capability(x_pos, lsl=0.5, usl=8.0),
+        spc.capability_nonnormal(x_pos, usl=8.0),
+        msa.gauge_rr(rng.normal(10.0, 1.0, (3, 2, 2))),
+        msa.attribute_agreement(np.array([[["P", "P"], ["P", "P"]], [["F", "F"], ["F", "F"]]])),
+        sampling.SamplingPlan(50, 1),
+        sampling.VariablesPlan(15, 2.0),
+        reliability.weibull_fit(x_pos),
+        reliability.kaplan_meier(x_pos),
+        uncertainty.propagate(lambda a, b: a + b, {"a": 1.0, "b": 2.0}, {"a": 0.1, "b": 0.2}),
+        uncertainty.monte_carlo(lambda a: a, {"a": uncertainty.normal(1.0, 0.1)}, n=500, seed=1),
+    ]
+    for obj in instances:
+        s = obj.summary()
+        assert isinstance(s, str) and len(s) > 5
+        assert str(obj) == s

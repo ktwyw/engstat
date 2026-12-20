@@ -96,6 +96,49 @@ def test_weighted_fit_and_weight_validation():
         rg.linear([1.0, 2.0, 3.0, 4.0], [2.0, 4.0, 6.0, 8.0], weights=[1.0, 1.0, 0.0, 0.0])
 
 
+def test_weighted_linear_prediction_intervals_vif_and_has_intercept_reconciliation(rng):
+    x = np.linspace(0.0, 4.0, 16)
+    y = 1.5 + 2.2 * x + rng.normal(0.0, 0.15, 16)
+    f_ols = rg.linear(x, y)
+    f_wconst = rg.linear(x, y, weights=np.full(16, 2500.0))
+
+    Xn = np.column_stack([np.ones(3), [0.5, 2.0, 3.5]])
+    _, plo0, phi0 = f_ols.predict(Xn, "prediction")
+    _, plow, phiw = f_wconst.predict(Xn, "prediction")
+    assert plow == pytest.approx(plo0, rel=1e-12)
+    assert phiw == pytest.approx(phi0, rel=1e-12)
+
+    # Explicit weights_new scales observation noise variance as sigma^2 / weights_new
+    _, plo_hi_w, phi_hi_w = f_ols.predict(Xn, "prediction", weights_new=100.0)
+    _, clo0, chi0 = f_ols.predict(Xn, "confidence")
+    assert np.all((phi_hi_w - plo_hi_w) < (phi0 - plo0))
+    assert np.all((phi_hi_w - plo_hi_w) > (chi0 - clo0))
+    with pytest.raises(ValueError):
+        f_ols.predict(Xn, "prediction", weights_new=-1.0)
+    with pytest.raises(ValueError):
+        f_ols.predict(Xn, "prediction", weights_new=[1.0, 2.0])
+
+    # Zero-weighted extreme predictor outlier must never corrupt VIF
+    X_clean = rng.normal(size=(25, 3))
+    y_clean = 1.0 + X_clean @ [2.0, -1.0, 0.5] + rng.normal(0, 0.1, 25)
+    w_sub = np.linspace(1.0, 3.0, 25)
+    vif_ref = rg.ols(X_clean, y_clean, weights=w_sub).vif()
+
+    X_dirty = np.vstack([X_clean, [[1e9, -1e9, 5e8]]])
+    y_dirty = np.append(y_clean, 1e12)
+    w_dirty = np.append(w_sub, 0.0)
+    vif_dirty = rg.ols(X_dirty, y_dirty, weights=w_dirty).vif()
+    for k in vif_ref:
+        assert vif_dirty[k] == pytest.approx(vif_ref[k], rel=1e-12)
+
+    # Direct LinearFit(X_no_ones, y) without has_intercept=False reconciles has_intercept to False
+    f_direct = rg.LinearFit(X_clean, y_clean, names=["a", "b", "c"])
+    f_no_int = rg.ols(X_clean, y_clean, names=["a", "b", "c"], intercept=False)
+    assert f_direct.has_intercept is False
+    assert f_direct.r2 == pytest.approx(f_no_int.r2, rel=1e-12)
+    assert set(f_direct.vif().keys()) == {"a", "b", "c"}
+
+
 def test_rank_deficient_and_domain_errors():
     x = np.arange(6.0)
     with pytest.raises(np.linalg.LinAlgError):
@@ -211,6 +254,18 @@ def test_calibration_roundtrip_negative_slope_weighted_and_fieller():
     with pytest.warns(RuntimeWarning, match="Fieller"):
         cal_weak.concentration(1.5, conf=0.99, method="delta")
 
+    assert "LOD" in cal.summary()
+
+    # Extreme concentration scales (1e-180 and 1e180) must never underflow/overflow sxx
+    for sc in (1e-180, 1e180):
+        cal_sc = rg.Calibration(conc * sc, sig)
+        for meth in ("delta", "fieller"):
+            x0_b, lo_b, hi_b = cal.concentration(0.75, method=meth)
+            x0_s, lo_s, hi_s = cal_sc.concentration(0.75, method=meth)
+            assert x0_s == pytest.approx(x0_b * sc, rel=1e-12)
+            assert lo_s == pytest.approx(lo_b * sc, rel=1e-12)
+            assert hi_s == pytest.approx(hi_b * sc, rel=1e-12)
+
 
 def test_nonlinear_arrhenius_shapes_weights_and_singular_warning(rng):
     T = np.linspace(300, 400, 12)
@@ -250,6 +305,26 @@ def test_nonlinear_arrhenius_shapes_weights_and_singular_warning(rng):
         rg.nonlinear(lambda x, a, b: a + b * x, [1.0, 2.0], [3.0, 5.0], p0=[1.0, 2.0])
     with pytest.raises(ValueError):
         rg.nonlinear(lambda x, a: a * x, [1.0, 2.0, 3.0], [2.0, 4.0, 6.0], p0=[1.0], sigma=[1.0, -1.0, 1.0])
+
+    # Weighted nonlinear prediction intervals must stay in physical y units (never adding dimensionless 1.0)
+    x_um = np.linspace(0.0, 3.0, 15)
+    y_um = 1e-6 * (2.5 * np.exp(-0.4 * x_um) + np.sin(np.arange(15)) * 0.03)
+    fn_exp = lambda xv, a, b: a * np.exp(-b * xv)
+    f_unw = rg.nonlinear(fn_exp, x_um, y_um, p0=[2e-6, 0.3])
+    f_w_scalar = rg.nonlinear(fn_exp, x_um, y_um, p0=[2e-6, 0.3], sigma=1e-8)
+    f_w_arr = rg.nonlinear(fn_exp, x_um, y_um, p0=[2e-6, 0.3], sigma=np.full(15, 5e-7))
+    assert f_w_scalar.sigma == pytest.approx(f_unw.sigma, rel=1e-12)
+
+    _, lo_unw, hi_unw = f_unw.predict([1.0, 2.0], "prediction")
+    _, lo_ws, hi_ws = f_w_scalar.predict([1.0, 2.0], "prediction")
+    _, lo_wa, hi_wa = f_w_arr.predict([1.0, 2.0], "prediction")
+    _, lo_wa_new, hi_wa_new = f_w_arr.predict([1.0, 2.0], "prediction", sigma_new=5e-7)
+    assert (hi_ws - lo_ws) == pytest.approx(hi_unw - lo_unw, rel=1e-11)
+    assert (hi_wa - lo_wa) == pytest.approx(hi_unw - lo_unw, rel=1e-11)
+    assert (hi_wa_new - lo_wa_new) == pytest.approx(hi_unw - lo_unw, rel=1e-11)
+    assert np.all((hi_wa - lo_wa) < 1e-5)
+    with pytest.raises(ValueError):
+        f_w_arr.predict([1.0, 2.0], "prediction", sigma_new=-1.0)
 
 
 def test_deming_symmetric_scale_offset_and_ols_limit(rng):

@@ -1,6 +1,6 @@
 # Chapter Notebooks (`notebooks/`)
 
-Nineteen executed 180-DPI chapters (`00`–`18`) teaching engineering statistics step by step: each chapter opens with a concrete lab or shop-floor question, builds plain-English intuition before introducing equations, walks through a short ~10-line plain-NumPy calculation, cross-checks with `engstat` and annotated figures, and concludes with `<details>` self-check cards plus three graded exercises paired 1-to-1 with [`../solutions/`](../solutions/).
+Nineteen executed 180-DPI chapters (`00`–`18`) forming **Volume I** of *Engineering Statistics in Python*: each chapter opens with a concrete lab or shop-floor question, builds plain-English intuition before introducing equations, walks through a short ~10-line plain-NumPy calculation, cross-checks with `engstat` and annotated figures, and concludes with `<details>` self-check cards, forward links into **Volume II ([`engstat-advanced`](https://ktwyw.github.io/engstat-advanced/))**, and three graded exercises paired 1-to-1 with [`../solutions/`](../solutions/).
 
 | Ch | Chapter Notebook | Worked Solutions | Study Time | Prerequisites |
 |:---:|---|---|:---:|---|

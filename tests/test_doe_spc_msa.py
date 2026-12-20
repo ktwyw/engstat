@@ -21,6 +21,43 @@ def test_fractional_alias():
     assert d5.shape == (8, 5)
 
 
+def test_fractional_factorial_effects_deduplication_and_lenth_m():
+    # 2^(4-1) with I = +ABCD: 7 independent orthogonal contrasts, NOT 14
+    d4 = doe.fractional_factorial(4, {"D": "ABC"})
+    y4 = 20.0 + 5.0 * d4[:, 0] - 3.5 * d4[:, 2] + np.array([0.05, -0.04, 0.03, -0.02, -0.05, 0.04, -0.03, 0.02])
+    eff4 = doe.effects(d4, y4)
+    assert len(eff4.effects) == 7
+    assert list(eff4.effects.keys()) == ["A", "B", "C", "D", "AB", "AC", "AD"]
+    assert eff4.aliases["A"] == ["A", "+BCD"]
+    assert eff4.aliases["B"] == ["B", "+ACD"]
+    assert eff4.aliases["AB"] == ["AB", "+CD"]
+    assert "A" in eff4.significant()
+    assert "C" in eff4.significant()
+    assert "alias chain" in eff4.summary()
+
+    # Negative generator D = -ABC -> I = -ABCD
+    d4_neg = doe.fractional_factorial(4, {"D": "-ABC"})
+    eff4_neg = doe.effects(d4_neg, y4)
+    assert len(eff4_neg.effects) == 7
+    assert eff4_neg.aliases["A"] == ["A", "-BCD"]
+    assert eff4_neg.aliases["AB"] == ["AB", "-CD"]
+
+    # Saturated 2^(7-4) screening design (8 runs, 7 factors): exactly 7 main-effect contrasts (NOT 112)
+    d7 = doe.fractional_factorial(7, {"D": "AB", "E": "AC", "F": "BC", "G": "ABC"})
+    y7 = 10.0 + 4.0 * d7[:, 0] - 3.0 * d7[:, 5]
+    eff7 = doe.effects(d7, y7)
+    assert len(eff7.effects) == 7
+    assert list(eff7.effects.keys()) == ["A", "B", "C", "D", "E", "F", "G"]
+    assert eff7.pse == 0.0
+    assert eff7.significant() == ["A", "F"]
+
+    # Full factorial preserves aliases[k] == [k]
+    d3 = doe.full_factorial(3)
+    eff3 = doe.effects(d3, 1.0 + 2.0 * d3[:, 0])
+    assert len(eff3.effects) == 7
+    assert all(eff3.aliases[k] == [k] for k in eff3.effects)
+
+
 def test_effects_with_replicates(rng):
     d = doe.full_factorial(3)
     y1 = 10 + 3 * d[:, 0] + rng.normal(0, 0.1, 8)
@@ -50,6 +87,11 @@ def test_response_surface_finds_maximum():
     assert rs.stationary_point == pytest.approx([0.3, -0.2], abs=1e-8)
     assert rs.stationary_value == pytest.approx(80.0)
     assert rs.predict([[0.3, -0.2]])[0] == pytest.approx(80.0)
+    assert "stationary point" in rs.summary()
+    with pytest.raises(ValueError, match="columns"):
+        rs.predict([[0.3, -0.2, 0.1]])
+    with pytest.raises(ValueError, match="columns"):
+        rs.predict([0.3])
 
 
 def test_saddle_detected():
@@ -102,6 +144,12 @@ def test_spc_constants_validation_and_asymptotics():
     assert np.isfinite(spc.B4(n_big))
     assert 1.0 - spc.B3(n_big) == pytest.approx(expected_half, rel=1e-6)
     assert spc.B4(n_big) - 1.0 == pytest.approx(expected_half, rel=1e-6)
+
+    # Large-n multi-panel d2 and d3 accuracy at n = 1_000 and n = 100_000 (13+ digits)
+    assert spc.d2(1_000) == pytest.approx(6.48287153826693, rel=1e-13)
+    assert spc.d3(1_000) == pytest.approx(0.496735185782882, rel=1e-13)
+    assert spc.d2(100_000) == pytest.approx(8.76863880621522, rel=1e-13)
+    assert spc.d3(100_000) == pytest.approx(0.384470428964472, rel=1e-13)
 
 
 # ---------------------------------------------------------------------------- SPC charts
@@ -180,6 +228,25 @@ def test_imr_and_attribute_charts(rng):
         spc.c_chart([1, -2, 3])
     with pytest.raises(ValueError):
         spc.u_chart([1, 2], [1.0, -1.0])
+
+    # Time-series charts reject NaN and 2D arrays; attribute charts reject non-integer counts
+    for fn in (spc.imr, spc.ewma, spc.cusum):
+        with pytest.raises(ValueError, match="NaN"):
+            fn([1.0, 2.0, np.nan, 4.0, 5.0])
+        with pytest.raises(ValueError, match="1D"):
+            fn(np.ones((4, 3)))
+    with pytest.raises(ValueError, match="1D"):
+        spc.capability(np.ones((5, 3)), lsl=0.0, usl=2.0)
+    with pytest.raises(ValueError, match="integer"):
+        spc.p_chart([1.5, 2.0], [10, 10])
+    with pytest.raises(ValueError, match="integer"):
+        spc.p_chart([1, 2], [10.5, 10.0])
+    with pytest.raises(ValueError, match="integer"):
+        spc.np_chart([1.2, 2.0], 10)
+    with pytest.raises(ValueError, match="integer"):
+        spc.c_chart([1.0, 2.5, 3.0])
+    with pytest.raises(ValueError, match="integer"):
+        spc.u_chart([1.5, 2.0], [1.0, 2.0])
 
 
 def test_ewma_and_cusum_detect_small_shift_faster_than_shewhart():
@@ -343,3 +410,27 @@ def test_gauge_rr_zero_error_zero_total_and_validation():
         msa.gauge_rr(np.ones((2, 2, 2)), tolerance=0.0)
     with pytest.raises(ValueError):
         msa.gauge_rr(np.ones((2, 2, 2)), pool_alpha=1.5)
+
+
+def test_gauge_rr_offset_and_extreme_scale_invariance():
+    Y_dyad = 0.25 * np.array(
+        [
+            [[4, 5], [3, 4], [5, 5]],
+            [[12, 13], [11, 12], [12, 14]],
+            [[20, 20], [19, 21], [20, 22]],
+            [[28, 29], [27, 28], [29, 30]],
+        ],
+        dtype=float,
+    )
+    g0 = msa.gauge_rr(Y_dyad, tolerance=10.0, pool_alpha=0.0)
+    g_off = msa.gauge_rr(float(2**38) + Y_dyad, tolerance=10.0, pool_alpha=0.0)
+    for k in g0.variance:
+        assert g_off.variance[k] == pytest.approx(g0.variance[k], rel=1e-12, abs=1e-15)
+    assert g_off.ndc == g0.ndc
+
+    # Extreme scale 1e160 * Y must not emit overflow warnings under -W error
+    g_big = msa.gauge_rr(1e160 * Y_dyad, tolerance=10.0 * 1e160, pool_alpha=0.0)
+    assert g_big.sd["gauge R&R"] == pytest.approx(g0.sd["gauge R&R"] * 1e160, rel=1e-12)
+    assert g_big.percent_study_var["gauge R&R"] == pytest.approx(g0.percent_study_var["gauge R&R"], rel=1e-12)
+    assert g_big.percent_tolerance["gauge R&R"] == pytest.approx(g0.percent_tolerance["gauge R&R"], rel=1e-12)
+    assert g_big.ndc == g0.ndc

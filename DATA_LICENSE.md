@@ -2,7 +2,7 @@
 
 ## 1. Software Source Code — MIT License
 
-All Python source modules (`src/engstat/*.py`), test suites (`tests/*.py`), build and validation scripts (`tools/*.py`, `docs/validate.py`, `notebooks/build_notebooks.py`, `notebooks/_content.py`, `solutions/build_solutions.py`), and interactive showcase scripts (`showcase/*.py`) are licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
+All Python source modules (`src/engstat/*.py`), test suites (`tests/*.py`), build and validation scripts (`tools/*.py`, `docs/validate.py`, `notebooks/build_notebooks.py`, `notebooks/_chapters_*.py`, `notebooks/_exercises.py`, `notebooks/_helpers.py`, `solutions/build_solutions.py`, `solutions/_solutions_*.py`), and interactive showcase scripts (`showcase/*.py`) are licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
 
 ## 2. Original Textbook Prose, Figures, Animations, Notebook Outputs, and Synthetic Teaching Datasets — CC BY 4.0
 
@@ -10,7 +10,7 @@ All original textbook exposition, mathematical derivations, publication figures 
 
 When attributing this work, please cite:
 
-> Yanwei Wang (2026). *Engineering Statistics in Python — Learning by Computing* (`engstat`, v1.0.0). School of Engineering, Nazarbayev University, Astana, Kazakhstan. https://github.com/ktwyw/engstat
+> Yanwei Wang (2026). *Engineering Statistics in Python — Learning by Computing* (`engstat`, v1.2.0). School of Engineering, Nazarbayev University, Astana, Kazakhstan. https://github.com/ktwyw/engstat
 
 ## 3. Third-Party Public-Domain Archival Data and Published Benchmark Vectors (Excluded from Author CC BY 4.0 Claim)
 

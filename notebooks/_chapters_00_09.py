@@ -215,7 +215,7 @@ CHAPTERS_00_09['00_python_numpy_pandas'] = [
         'ax1.axhline(wafer_sum.mean, color=plotting.COLORS["ink"], ls="--", lw=1.0, label="Wafer grand mean")\n'
         'ax1.set_xticks(probes_unique)\n'
         'ax1.set_xticklabels([f"P{p_id}" for p_id in probes_unique])\n'
-        'ax1.set_xlabel("Four-point probe identifier")\n'
+        'ax1.set_xlabel("Four-point probe identifier (-)")\n'
         'ax1.set_ylabel(r"Silicon resistivity ($\\Omega\\cdot\\mathrm{cm}$)")\n'
         'ax1.legend(loc="lower right")\n'
         'plotting.panel_label(ax1, "(a)", "Replicate scatter by probe")\n\n'
@@ -243,7 +243,7 @@ CHAPTERS_00_09['00_python_numpy_pandas'] = [
         ')\n'
         'ax2.set_xticks(probes_unique)\n'
         'ax2.set_xticklabels([f"P{p_id}" for p_id in probes_unique])\n'
-        'ax2.set_xlabel("Four-point probe identifier")\n'
+        'ax2.set_xlabel("Four-point probe identifier (-)")\n'
         'ax2.set_ylabel(r"Silicon resistivity ($\\Omega\\cdot\\mathrm{cm}$)")\n'
         'ax2.legend(loc="lower right")\n'
         'plotting.panel_label(ax2, "(b)", "Probe means and standard errors")\n'
@@ -410,14 +410,14 @@ CHAPTERS_00_09['01_describing_data'] = [
             '\\end{aligned}\n'
             '$$\n'
             '\n'
-            "When one reading looks suspiciously far from the rest of a sample of size $n \\ge 3$, **Grubbs' test** (Grubbs 1950, 1969) checks whether random scatter from a single normal bell curve could reasonably produce a gap that large. In Grubbs' statistic $G$, the numerator $\\max_i \\lvert x_i - \\bar{x}\\rvert$ measures how far the single most extreme point sits from the sample mean, and the denominator $s$ normalizes that distance by the sample standard deviation. Because the suspect point itself pulls $\\bar{x}$ and inflates $s$, $G$ can never exceed $(n - 1)/\\sqrt{n}$. The critical cutoff $G_{\\mathrm{crit}}(\\alpha, n)$ at false-alarm level $\\alpha$ maps the Student $t$ tail cutoff $t_{\\alpha/(2n), n-2}$ (with $n - 2$ degrees of freedom and sample-size adjustment $2n$ for checking the worst of $n$ points in either direction) onto that bounded scale:\n"
+            "When one reading looks suspiciously far from the rest of a sample of size $n \\ge 3$, **Grubbs' test** (Grubbs 1950, 1969) checks whether random scatter from a single normal bell curve could reasonably produce a gap that large. In Grubbs' statistic $G$, the numerator $\\max_i \\lvert x_i - \\bar{x}\\rvert$ measures how far the single most extreme point sits from the sample mean, and the denominator $s$ normalizes that distance by the sample standard deviation. Because the suspect point itself pulls $\\bar{x}$ and inflates $s$, $G$ can never exceed $(n - 1)/\\sqrt{n}$. The critical cutoff $G_{\\mathrm{crit}}(\\alpha, n)$ at false-alarm level $\\alpha$ maps the Student $t$ tail cutoff $t_{1-\\alpha/(2n), n-2}$ (with $n - 2$ degrees of freedom and sample-size adjustment $2n$ for checking the worst of $n$ points in either direction) onto that bounded scale:\n"
             '\n'
             '$$\n'
             '\\begin{aligned}\n'
             'G &= \\frac{\\max_{1 \\le i \\le n}\\lvert x_i - \\bar{x}\\rvert}{s}, \\qquad\n'
             'G \\le \\frac{n - 1}{\\sqrt{n}}, \\\\\n'
             'G_{\\mathrm{crit}}(\\alpha, n) &= \\frac{n - 1}{\\sqrt{n}}\n'
-            '\\sqrt{\\frac{t_{\\alpha/(2n),\\,n-2}^{2}}{n - 2 + t_{\\alpha/(2n),\\,n-2}^{2}}}.\n'
+            '\\sqrt{\\frac{t_{1-\\alpha/(2n),\\,n-2}^{2}}{n - 2 + t_{1-\\alpha/(2n),\\,n-2}^{2}}}.\n'
             '\\end{aligned}\n'
             '$$\n'
             '\n'
@@ -538,6 +538,7 @@ CHAPTERS_00_09['01_describing_data'] = [
         'ax2.errorbar([0.74, 1.74], [s_clean.median, s_dirty.median], yerr=[s_clean.mad, s_dirty.mad], fmt="o", color=plotting.COLORS["cerulean"], capsize=4, label=r"$\\tilde{x} \\pm \\mathrm{MAD}_{\\sigma}$")\n'
         'ax2.set_xticks([1, 2])\n'
         'ax2.set_xticklabels(["Clean (n = 30)", "With fault (n = 31)"])\n'
+        'ax2.set_xlabel("Sample condition (-)")\n'
         'ax2.set_ylabel("Manifold pressure (kPa)")\n'
         'ax2.legend(loc="upper left")\n'
         'plotting.panel_label(ax2, "(b)", "Classical vs robust dispersion")\n'
@@ -927,7 +928,12 @@ CHAPTERS_00_09['02_distributions'] = [
         'whereas $\\Delta\\mathrm{AIC} > 10$ essentially rules out the worse model. When two physically sensible '
         'models sit within $\\Delta\\mathrm{AIC} < 2$ of each other, good engineering practice reports the 1 % life '
         'under both models (or tests more coupons) rather than treating a tiny AIC edge as certainty.\n'
-        '</details>'
+        '</details>\n\n'
+        '> **Where to Go Next in Volume II (`engstat-advanced`):** When design decisions depend on rare catastrophic '
+        'maxima or deep tail exceedances — such as 100-year wind gusts, peak reactor pressure spikes, or localized '
+        'pitting corrosion — fitting bulk data is no longer enough. Continue to '
+        '[Vol. II Ch. 09 · Block Maxima and GEV Return Levels](https://ktwyw.github.io/engstat-advanced/notebooks/extreme-value-gev) '
+        'and [Vol. II Ch. 10 · Peaks Over Threshold and Pitting-Corrosion Upscaling](https://ktwyw.github.io/engstat-advanced/notebooks/peaks-over-threshold-gpd).'
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['02_distributions'], 1))),
     md(
@@ -1000,22 +1006,22 @@ CHAPTERS_00_09['03_confidence_and_tolerance_intervals'] = [
         '- **Confidence interval for $\\mu$:** The standardized error of the sample mean divides $\\bar{X} - \\mu$ '
         '(numerator) by its estimated standard error $S / \\sqrt{n}$ (denominator, shrinking inversely with $\\sqrt{n}$ as $n$ grows). '
         'Because $S$ estimates $\\sigma$ from $n - 1$ degrees of freedom, that ratio follows a Student $t_{n-1}$ '
-        'distribution, giving half-width $t_{\\alpha/2, n-1}(s / \\sqrt{n})$.\n'
+        'distribution, giving half-width $t_{1-\\alpha/2, n-1}(s / \\sqrt{n})$.\n'
         '- **Prediction interval for $X_{\\mathrm{new}}$:** The gap $X_{\\mathrm{new}} - \\bar{X}$ combines two '
         'independent random pieces—where the new part lands around $\\mu$ (with variance $\\sigma^2$ per part) and where our sample '
         'average $\\bar{X}$ landed around $\\mu$ (with variance $\\sigma^2 / n$ from averaging). Adding those variances produces '
         '$\\sigma^2(1 + 1/n)$, replacing $1/\\sqrt{n}$ with $\\sqrt{1 + 1/n}$ so the interval never shrinks to zero.\n'
         '- **Confidence interval for $\\sigma$:** The scaled sample variance $(n - 1)S^2 / \\sigma^2$ follows a '
-        'chi-square distribution $\\chi^2_{n-1}$; solving its upper and lower $\\alpha/2$ cutoffs for $\\sigma$ puts '
-        'degrees of freedom $n - 1$ in the numerator and the $\\chi^2$ cutoffs in the denominator under the square '
+        'chi-square distribution $\\chi^2_{n-1}$; solving its lower $\\alpha/2$ and upper $1 - \\alpha/2$ quantiles for $\\sigma$ puts '
+        'degrees of freedom $n - 1$ in the numerator and the $\\chi^2$ quantiles in the denominator under the square '
         'root:\n\n'
         '$$\n'
         '\\begin{aligned}\n'
-        '\\mathrm{CI}_{1-\\alpha}(\\mu) &= \\bar{x} \\pm t_{\\alpha/2,\\,n-1}\\frac{s}{\\sqrt{n}}, \\\\\n'
+        '\\mathrm{CI}_{1-\\alpha}(\\mu) &= \\bar{x} \\pm t_{1-\\alpha/2,\\,n-1}\\frac{s}{\\sqrt{n}}, \\\\\n'
         '\\mathrm{PI}_{1-\\alpha}(X_{\\mathrm{new}}) &= \\bar{x}\n'
-        '\\pm t_{\\alpha/2,\\,n-1}\\,s\\sqrt{1 + \\frac{1}{n}}, \\\\\n'
-        '\\mathrm{CI}_{1-\\alpha}(\\sigma) &= \\left[s\\sqrt{\\frac{n - 1}{\\chi^2_{\\alpha/2,\\,n-1}}},\\;\n'
-        's\\sqrt{\\frac{n - 1}{\\chi^2_{1-\\alpha/2,\\,n-1}}}\\right].\n'
+        '\\pm t_{1-\\alpha/2,\\,n-1}\\,s\\sqrt{1 + \\frac{1}{n}}, \\\\\n'
+        '\\mathrm{CI}_{1-\\alpha}(\\sigma) &= \\left[s\\sqrt{\\frac{n - 1}{\\chi^2_{1-\\alpha/2,\\,n-1}}},\\;\n'
+        's\\sqrt{\\frac{n - 1}{\\chi^2_{\\alpha/2,\\,n-1}}}\\right].\n'
         '\\end{aligned}\n'
         '$$\n\n'
         'Now consider a one-sided lower $(p, \\gamma)$ **statistical tolerance bound** $L = \\bar{x} - k_1 s$, which '
@@ -1040,7 +1046,7 @@ CHAPTERS_00_09['03_confidence_and_tolerance_intervals'] = [
         '| :--- | :--- | :--- |\n'
         '| $1 - \\alpha, \\gamma$ | Confidence level for parameter/prediction intervals and tolerance bounds | dimensionless |\n'
         '| $p$ | Minimum fraction of the entire population covered by a tolerance interval | dimensionless |\n'
-        '| $z_p, t_{\\alpha/2, n-1}$ | Standard normal cutoff and Student $t$ critical multiplier | dimensionless |\n'
+        '| $z_p, t_{1-\\alpha/2, n-1}$ | Standard normal lower $p$ quantile and Student $t$ critical multiplier | dimensionless |\n'
         '| $t_{\\gamma}^{\\prime}(\\nu, \\delta)$ | Noncentral $t$ quantile at confidence $\\gamma$ with shift $\\delta = z_p\\sqrt{n}$ | dimensionless |\n'
         '| $k_1, k_2$ | One-sided and two-sided normal tolerance multipliers | dimensionless |'
     ),
@@ -1327,7 +1333,7 @@ CHAPTERS_00_09['04_bootstrap'] = [
             'Given $n$ measurements $\\mathbf{x} = (x_1, \\dots, x_n)$ and any summary formula $\\hat{\\theta} = T(\\mathbf{x})$ (such as $D_{90}$ or $s / \\bar{x}$ ratio), one bootstrap resample $\\mathbf{x}^{\\ast(b)}$ picks $n$ entries uniformly at random *with replacement* from $\\{x_1, \\dots, x_n\\}$ — so some original readings appear twice or three times while others sit out that round. Repeating this $B$ times (typically $B = 9999$ draws) produces $B$ resampled estimates $\\hat{\\theta}^{\\ast(1)}, \\dots, \\hat{\\theta}^{\\ast(B)}$. The simple $(1 - \\alpha)$ **percentile interval** reads off the $\\alpha / 2$ and $1 - \\alpha / 2$ percentiles (the 2.5th and 97.5th percentiles for 95 % confidence).\n'
             '\n'
             "When the statistic $T(\\mathbf{x})$ is nonlinear or the data are skewed, raw 2.5 % and 97.5 % cutoffs can lag behind the true tail asymmetry. Efron's (1987) **BCa method** shifts which percentiles $(\\alpha_1, \\alpha_2)$ we read off using two data-driven numbers:\n"
-            '1. **Median-bias score $\\hat z_0$:** Counts how many bootstrap replicates land below the full-sample estimate $\\hat{\\theta}$ (numerator) divided by total resamples $B$ (denominator), then converts that fraction to a standard normal $z$ score (giving $\\hat z_0 = 0$ if $\\hat{\\theta}$ sits right at the 50th percentile of the resamples).\n'
+            '1. **Median-bias score $\\hat z_0$:** Counts the fraction of bootstrap replicates landing below the full-sample estimate $\\hat{\\theta}$ — splitting exact ties $\\hat{\\theta}^{\\ast(b)} = \\hat{\\theta}$ equally with weight $1/2$ on discrete or small-sample statistics — and converts that proportion to a standard normal $z$ score (giving $\\hat z_0 = 0$ if $\\hat{\\theta}$ sits right at the 50th percentile of the resamples).\n'
             '2. **Skewness acceleration $\\hat{a}$:** Recomputes the statistic $n$ times with one observation dropped each time (leave-one-out jackknife values $\\hat \\theta_{(-i)}$ with centered differences $d_i = \\bar \\theta_{(\\cdot)} - \\hat \\theta_{(-i)}$ around their mean); the numerator sums cubed differences $\\sum d_i^3$ to detect skewness in how individual points pull $\\hat{\\theta}$, while the denominator $6(\\sum d_i^2)^{3/2}$ normalizes by spread so $\\hat{a}$ is dimensionless.\n'
             '\n'
             'Those two numbers tilt the standard normal endpoints $z_{\\alpha/2}$ and $z_{1-\\alpha/2}$ (with $\\hat z_0 + z$ in the numerator and $1 - \\hat{a}(\\hat z_0 + z)$ in the denominator) before mapping back to adjusted percentile levels $(\\alpha_1, \\alpha_2)$ via the normal CDF $\\Phi(\\cdot)$:\n'
@@ -1335,7 +1341,8 @@ CHAPTERS_00_09['04_bootstrap'] = [
             '$$\n'
             '\\begin{aligned}\n'
             '\\hat{z}_0 &= \\Phi^{-1}\\!\\left(\\frac{1}{B}\\sum_{b=1}^{B}\n'
-            '\\mathbb{I}\\!\\left(\\hat{\\theta}^{\\ast(b)} < \\hat{\\theta}\\right)\\right), \\\\\n'
+            '\\left[\\mathbb{I}\\!\\left(\\hat{\\theta}^{\\ast(b)} < \\hat{\\theta}\\right)\n'
+            '{}+ \\frac{1}{2}\\mathbb{I}\\!\\left(\\hat{\\theta}^{\\ast(b)} = \\hat{\\theta}\\right)\\right]\\right), \\\\\n'
             '\\hat{a} &= \\frac{\\sum_{i=1}^{n} d_i^3}\n'
             '{6\\left(\\sum_{i=1}^{n} d_i^2\\right)^{3/2}}, \\\\\n'
             '\\alpha_1 &= \\Phi\\!\\left(\\hat{z}_0\n'
@@ -1454,7 +1461,7 @@ CHAPTERS_00_09['04_bootstrap'] = [
         '    est, lo, hi = ci_store[key]\n'
         '    ax1.axvline(est, color=col, ls="--", lw=1.3)\n'
         '    ax1.errorbar(est, y_pos, xerr=[[est - lo], [hi - est]], fmt="o", color=col, ms=5.0, capsize=4, lw=1.6, label=f"{key} 95% BCa")\n'
-        'ax1.set_xlim(12.0, 102.0)\n'
+        'ax1.set_xlim(12.0, 122.0)\n'
         'ax1.set_ylim(0.0, 18.8)\n'
         'ax1.set_xlabel(r"Particle diameter ($\\mu\\mathrm{m}$)")\n'
         'ax1.set_ylabel("Particle count (-)")\n'
@@ -1566,7 +1573,8 @@ CHAPTERS_00_09['04_bootstrap'] = [
             '<details><summary><strong>Self-Check Question 2: When do the BCa interval and the simple 2.5 % to 97.5 % percentile bootstrap interval give almost identical answers?</strong></summary>\n'
             '\n'
             'Whenever two symmetry conditions hold: (1) half of the bootstrap resamples fall below and half above the original estimate $\\hat{\\theta}$, so the median-bias score $\\hat z_0 \\approx 0$, and (2) leaving out high or low observations pulls $\\hat{\\theta}$ symmetrically without changing its spread, so the jackknife acceleration $\\hat{a} \\approx 0$. Plugging $\\hat z_0 = 0$ and $\\hat{a} = 0$ into the $\\mathrm{BCa}$ formula returns $\\alpha_1 = 0.025$ and $\\alpha_2 = 0.975$ identically.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** Nonparametric bootstrap resampling cannot extrapolate extreme maxima or rare tail exceedances beyond the largest value observed in your sample. To estimate extreme design loads and deep corrosion tails rigorously, continue to [Vol. II Ch. 09 · Block Maxima and GEV Return Levels](https://ktwyw.github.io/engstat-advanced/notebooks/extreme-value-gev) and [Vol. II Ch. 10 · Peaks Over Threshold and Pitting-Corrosion Upscaling](https://ktwyw.github.io/engstat-advanced/notebooks/peaks-over-threshold-gpd).'
 
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['04_bootstrap'], 1))),
@@ -1854,7 +1862,12 @@ CHAPTERS_00_09['05_hypothesis_tests'] = [
         'random luck alone is $1 - 0.95^{20} = 64.2$ %. Under Bonferroni protection (cutoff $\\alpha / 20 = 0.0025$ per test), '
         '$p = 0.031$ falls well short of significance—so testing that single promising additive on an independent '
         'confirmation batch is essential to separate a real gain from a screening fluke.\n'
-        '</details>'
+        '</details>\n\n'
+        '> **Where to Go Next in Volume II (`engstat-advanced`):** When you screen dozens or hundreds of sensors, '
+        'formulations, or process tags simultaneously, Bonferroni cutoffs sacrifice substantial detection power; and '
+        'when tests are destructive or expensive, waiting for a fixed batch size wastes runs. Continue to '
+        '[Vol. II Ch. 12 · Benjamini–Hochberg FDR and Conformal Prediction](https://ktwyw.github.io/engstat-advanced/notebooks/fdr-and-conformal-prediction) '
+        'and [Vol. II Ch. 16 · Wald SPRT and Group-Sequential Stopping](https://ktwyw.github.io/engstat-advanced/notebooks/sequential-testing-sprt).'
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['05_hypothesis_tests'], 1))),
     md(
@@ -1868,7 +1881,7 @@ CHAPTERS_00_09['05_hypothesis_tests'] = [
         "weight of a reference sample of silver. *Journal of Research of the National Bureau of Standards*, "
         "**87**(1), 9–19. https://doi.org/10.6028/jres.087.002\n"
         "4. **Satterthwaite, F. E.** (1946). An approximate distribution of estimates of variance components. "
-        "*Biometrics Bulletin*, **2**(6), 110–114. https://doi.org/10.2307/3001919\n"
+        "*Biometrics Bulletin*, **2**(6), 110–114. https://doi.org/10.2307/3002019\n"
         "5. **Welch, B. L.** (1947). The generalization of 'Student's' problem when several different population "
         "variances are involved. *Biometrika*, **34**(1/2), 28–35. https://doi.org/10.1093/biomet/34.1-2.28"
     ),
@@ -1920,13 +1933,13 @@ CHAPTERS_00_09['06_power_and_equivalence'] = [
 
             '## Physical Principles and Statistical Formulation\n'
             '\n'
-            'When two equal-sized Gaussian groups of $n$ parts each (with single-part noise $\\sigma$ per group) truly differ by $\\Delta = \\mu_1 - \\mu_2$, the pooled $t$ statistic shifts off zero into a **noncentral $t$ distribution** $T \\sim t^{\\prime}(\\nu, \\delta)$ with $\\nu = 2n - 2$ degrees of freedom and expected signal-to-noise shift $\\delta = (\\Delta / \\sigma)\\sqrt{n / 2}$ (true difference $\\Delta$ in the numerator, noise $\\sigma$ in the denominator, scaled by $\\sqrt{n/2}$ for two groups of size $n$; for paired differences on the same specimens, $\\nu = n - 1$ and $\\delta = (\\Delta / \\sigma)\\sqrt{n}$ apply). **Statistical power** $1 - \\beta$ is the probability that $\\lvert T\\rvert$ crosses the two-sided cutoff $t_{\\alpha/2, \\nu}$. In the normal approximation for required group size $n$, the numerator scales with noise variance $\\sigma^2$ while the denominator scales with $\\Delta^2$ — revealing the fundamental inverse-square rule of experimental design:\n'
+            'When two equal-sized Gaussian groups of $n$ parts each (with single-part noise $\\sigma$ per group) truly differ by $\\Delta = \\mu_1 - \\mu_2$, the pooled $t$ statistic shifts off zero into a **noncentral $t$ distribution** $T \\sim t^{\\prime}(\\nu, \\delta)$ with $\\nu = 2n - 2$ degrees of freedom and expected signal-to-noise shift $\\delta = (\\Delta / \\sigma)\\sqrt{n / 2}$ (true difference $\\Delta$ in the numerator, noise $\\sigma$ in the denominator, scaled by $\\sqrt{n/2}$ for two groups of size $n$; for paired differences on the same specimens, $\\nu = n - 1$ and $\\delta = (\\Delta / \\sigma)\\sqrt{n}$ apply). **Statistical power** $1 - \\beta$ is the probability that $\\lvert T\\rvert$ crosses the two-sided cutoff $t_{1-\\alpha/2, \\nu}$. In the normal approximation for required group size $n$, the numerator scales with noise variance $\\sigma^2$ while the denominator scales with $\\Delta^2$ — revealing the fundamental inverse-square rule of experimental design:\n'
             '\n'
             '$$\n'
             '\\begin{aligned}\n'
-            '1 - \\beta &= \\mathbb{P}\\!\\left(T > t_{\\alpha/2,\\,\\nu} \\mid \\nu, \\delta\\right)\n'
-            '{}+ \\mathbb{P}\\!\\left(T < -t_{\\alpha/2,\\,\\nu} \\mid \\nu, \\delta\\right), \\\\\n'
-            'n &\\approx 2\\left(z_{\\alpha/2} + z_{\\beta}\\right)^2\\left(\\frac{\\sigma}{\\Delta}\\right)^2.\n'
+            '1 - \\beta &= \\mathbb{P}\\!\\left(T > t_{1-\\alpha/2,\\,\\nu} \\mid \\nu, \\delta\\right)\n'
+            '{}+ \\mathbb{P}\\!\\left(T < -t_{1-\\alpha/2,\\,\\nu} \\mid \\nu, \\delta\\right), \\\\\n'
+            'n &\\approx 2\\left(z_{1-\\alpha/2} + z_{1-\\beta}\\right)^2\\left(\\frac{\\sigma}{\\Delta}\\right)^2.\n'
             '\\end{aligned}\n'
             '$$\n'
             '\n'
@@ -1941,7 +1954,7 @@ CHAPTERS_00_09['06_power_and_equivalence'] = [
             '\\end{aligned}\n'
             '$$\n'
             '\n'
-            'Clearing $p_{\\mathrm{TOST}} < \\alpha$ holds if and only if the two-sided $(1 - 2\\alpha)$ confidence interval $\\hat{\\Delta} \\pm t_{\\alpha, \\nu}\\widehat{\\mathrm{SE}}$ (a 90 % CI when $\\alpha = 0.05$ is chosen) sits completely inside $(-\\Delta_E, +\\Delta_E)$. Finally, when two instruments $x_i = u_i + \\eta_i$ and $y_i = \\beta_0 + \\beta_1 u_i + \\varepsilon_i$ both carry measurement noise across concentrations $u_i$, **Deming regression** (Deming 1943) minimizes tilted perpendicular distances weighted by the noise-variance ratio $\\lambda = \\sigma_{\\varepsilon}^2 / \\sigma_{\\eta}^2$ to avoid the downward slope bias of ordinary least squares, while a **Bland–Altman plot** graphs $(y_i - x_i)$ against $(x_i + y_i)/2$ to check both mean bias and single-sample 95 % agreement limits $\\bar{d} \\pm 1.96 s_d$.\n'
+            'Clearing $p_{\\mathrm{TOST}} < \\alpha$ holds if and only if the two-sided $(1 - 2\\alpha)$ confidence interval $\\hat{\\Delta} \\pm t_{1-\\alpha, \\nu}\\widehat{\\mathrm{SE}}$ (a 90 % CI when $\\alpha = 0.05$ is chosen) sits completely inside $(-\\Delta_E, +\\Delta_E)$. Finally, when two instruments $x_i = u_i + \\eta_i$ and $y_i = \\beta_0 + \\beta_1 u_i + \\varepsilon_i$ both carry measurement noise across concentrations $u_i$, **Deming regression** (Deming 1943) minimizes tilted perpendicular distances weighted by the noise-variance ratio $\\lambda = \\sigma_{\\varepsilon}^2 / \\sigma_{\\eta}^2$ to avoid the downward slope bias of ordinary least squares, while a **Bland–Altman plot** graphs $(y_i - x_i)$ against $(x_i + y_i)/2$ to check both mean bias and single-sample 95 % agreement limits $\\bar{d} \\pm 1.96 s_d$.\n'
             '\n'
             '| Symbol | Meaning | Units |\n'
             '| :--- | :--- | :--- |\n'
@@ -1960,7 +1973,7 @@ CHAPTERS_00_09['06_power_and_equivalence'] = [
             '\n'
             '> **Common Pitfalls and Watch-Outs:**\n'
             '> - **Halving the target shift quadruples the test budget:** Because required sample size scales as $(\\sigma / \\Delta)^2$, detecting a 4 % improvement instead of an 8 % improvement requires roughly four times as many test specimens—unless you cut $\\sigma$ in half through paired split-specimen testing.\n'
-            '> - **Why 95 % TOST checks a 90 % confidence interval:** At most one boundary—either ${-\\Delta_E}$ or $+\\Delta_E$ — can ever be violated at a time. Testing each boundary at one-sided $\\alpha = 0.05$ uses the exact cutoff $t_{0.05, \\nu}$ of a two-sided 90 % confidence interval while keeping the false-equivalence risk at or below 5 %.\n'
+            '> - **Why 95 % TOST checks a 90 % confidence interval:** At most one boundary—either ${-\\Delta_E}$ or $+\\Delta_E$ — can ever be violated at a time. Testing each boundary at one-sided $\\alpha = 0.05$ uses the exact cutoff $t_{0.95, \\nu}$ of a two-sided 90 % confidence interval while keeping the false-equivalence risk at or below 5 %.\n'
             '> - **Never use ordinary least squares to check slope = 1 between two noisy gauges:** Random noise in the horizontal $x$ reference gauge spreads the $x$ values wider and pulls the OLS slope below $1.0$ even when the two gauges are identically calibrated.'
 
     ),
@@ -2120,6 +2133,7 @@ CHAPTERS_00_09['06_power_and_equivalence'] = [
         'ax2.axhline(bias_ba, color=plotting.COLORS["crimson"], ls="-", lw=1.4, label=f"Mean bias = {bias_ba:+.2f}")\n'
         'ax2.axhline(bias_ba + 1.96 * sd_ba, color=plotting.COLORS["crimson"], ls="--", lw=1.1, label=r"Bias $\\pm 1.96 s_d$")\n'
         'ax2.axhline(bias_ba - 1.96 * sd_ba, color=plotting.COLORS["crimson"], ls="--", lw=1.1)\n'
+        'ax2.set_ylim(-0.55, 0.54)\n'
         'ax2.set_xlabel("Pairwise mean concentration (mmol/L)")\n'
         'ax2.set_ylabel("Portable minus reference (mmol/L)")\n'
         'ax2.legend(loc="lower right")\n'
@@ -2140,7 +2154,8 @@ CHAPTERS_00_09['06_power_and_equivalence'] = [
             '<details><summary><strong>Self-Check Question 2: Can a new sensor pass TOST equivalence within +/- 0.30 mmol/L and still be too noisy to replace the lab instrument for single-sample decisions?</strong></summary>\n'
             '\n'
             'Yes. TOST tests whether the *average bias* $\\mu_Y - \\mu_X$ lies inside $(-0.30, +0.30)$ mmol/L. With a large validation sample $n$, the standard error of the average difference $s_d / \\sqrt{n}$ becomes tiny even if single-sample differences $d_i = y_i - x_i$ bounce wildly. Always inspect both TOST (for systematic offset) and the Bland–Altman $\\bar{d} \\pm 1.96 s_d$ limits (or a Chapter 03 tolerance interval on $d_i$ differences) before approving single-reading replacement.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** Fixed-horizon sample-size planning commits to all $n$ specimens up front, even when an early trend is already decisive. To cut average test counts by 40 % to 60 % while strictly controlling $\\alpha$ and $\\beta$ — or to balance detection power across large screening campaigns — continue to [Vol. II Ch. 16 · Wald SPRT and Group-Sequential Stopping](https://ktwyw.github.io/engstat-advanced/notebooks/sequential-testing-sprt) and [Vol. II Ch. 12 · Benjamini–Hochberg FDR and Conformal Prediction](https://ktwyw.github.io/engstat-advanced/notebooks/fdr-and-conformal-prediction).'
 
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['06_power_and_equivalence'], 1))),
@@ -2424,7 +2439,13 @@ CHAPTERS_00_09['07_linear_regression'] = [
         'exceed $n - p$ algebraically). The externally studentized residual $t_i$ replaces $s$ with the residual spread $s_{(i)}$ '
         'computed from the *other* $n - 1$ clean runs—preventing the bad point from inflating its own yardstick and '
         'giving $t_i$ an exact Student $t_{n-p-1}$ distribution.\n'
-        '</details>'
+        '</details>\n\n'
+        '> **Where to Go Next in Volume II (`engstat-advanced`):** Classical Student $t$ prediction bands rely on '
+        'Gaussian, constant-variance residuals and assume the chosen algebraic trend is exact. For distribution-free '
+        'finite-sample prediction bounds, correlated Bayesian posteriors, or systematic physics-model discrepancy, '
+        'continue to [Vol. II Ch. 12 · Conformal Prediction](https://ktwyw.github.io/engstat-advanced/notebooks/fdr-and-conformal-prediction), '
+        '[Vol. II Ch. 14 · MCMC Physical Calibration](https://ktwyw.github.io/engstat-advanced/notebooks/mcmc-physical-calibration), '
+        'and [Vol. II Ch. 15 · Hierarchical Pooling and Model Discrepancy](https://ktwyw.github.io/engstat-advanced/notebooks/hierarchical-and-discrepancy).'
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['07_linear_regression'], 1))),
     md(
@@ -2504,7 +2525,7 @@ CHAPTERS_00_09['08_calibration_and_nonlinear'] = [
             '\\end{aligned}\n'
             '$$\n'
             '\n'
-            "When calibration data are noisy enough that the slope $\\hat b_1$ itself carries substantial relative uncertainty—measured by $g = \\bigl(t_{\\alpha/2, n-2} s / (\\lvert\\hat b_1\\rvert\\sqrt{S_{xx}})\\bigr)^2$ — **Fieller's (1940) exact interval** solves the quadratic Student $t$ inequality on $\\bar y_0 - \\bar{y} - b_1(x_0 - \\bar{x})$ directly without assuming $g \\approx 0$ (producing asymmetric bounds whenever $g$ is noticeable and requiring $g < 1$, meaning the slope is statistically distinguishable from a flat zero line).\n"
+            "When calibration data are noisy enough that the slope $\\hat b_1$ itself carries substantial relative uncertainty—measured by $g = \\bigl(t_{1-\\alpha/2, n-2} s / (\\lvert\\hat b_1\\rvert\\sqrt{S_{xx}})\\bigr)^2$ — **Fieller's (1940) exact interval** solves the quadratic Student $t$ inequality on $\\bar y_0 - \\bar{y} - b_1(x_0 - \\bar{x})$ directly without assuming $g \\approx 0$ (producing asymmetric bounds whenever $g$ is noticeable and requiring $g < 1$, meaning the slope is statistically distinguishable from a flat zero line).\n"
             '\n'
             'For a curved mechanistic model $y_i = f(x_i; \\boldsymbol{\\theta}) + \\varepsilon_i$ where noise varies across points (with $\\mathrm{Var}(\\varepsilon_i) = \\sigma_i^2$ locally), **weighted nonlinear least squares** minimizes $\\sum_{i=1}^{n} [(y_i - f(x_i; \\boldsymbol{\\theta})) / \\sigma_i]^2$ iteratively using the local slope sensitivity matrix (Jacobian) $J_{ij} = \\partial f(x_i; \\hat{\\boldsymbol{\\theta}}) / \\partial\\theta_j$ and diagonal weights $W_{ii} = \\sigma_i^{-2}$, giving parameter covariance $\\hat{\\boldsymbol{\\Sigma}}\\mathstrut_{\\boldsymbol{\\theta}} = s^2(\\mathbf{J}^{\\mathsf{T}}\\mathbf{W}\\mathbf{J})^{-1}$.\n'
             '\n'
@@ -2757,8 +2778,9 @@ CHAPTERS_00_09['08_calibration_and_nonlinear'] = [
             '\n'
             "<details><summary><strong>Self-Check Question 2: When do Fieller's exact inverse bounds differ noticeably from the symmetric delta-method interval—and what does g >= 1 mean physically?</strong></summary>\n"
             '\n'
-            'Whenever the slope uncertainty ratio $g = \\bigl(t_{\\alpha/2, n-2}\\mathrm{SE}(\\hat b_1) / \\hat b_1\\bigr)^2$ becomes appreciable (roughly $g > 0.05$, when standards are noisy or sensitivity is weak), dividing $(\\bar y_0 - \\hat b_0)$ by a noisy denominator $\\hat b_1$ creates a skewed uncertainty interval that symmetric $\\pm$ delta bounds miss. If $g \\ge 1$, the 95 % confidence interval for the slope $b_1$ includes zero—meaning the sensor might not respond to concentration at all—so no finite inverse confidence interval exists.\n'
-            '</details>'
+            'Whenever the slope uncertainty ratio $g = \\bigl(t_{1-\\alpha/2, n-2}\\mathrm{SE}(\\hat b_1) / \\hat b_1\\bigr)^2$ becomes appreciable (roughly $g > 0.05$, when standards are noisy or sensitivity is weak), dividing $(\\bar y_0 - \\hat b_0)$ by a noisy denominator $\\hat b_1$ creates a skewed uncertainty interval that symmetric $\\pm$ delta bounds miss. If $g \\ge 1$, the 95 % confidence interval for the slope $b_1$ includes zero—meaning the sensor might not respond to concentration at all—so no finite inverse confidence interval exists.\n'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** Coupled nonlinear mechanistic models — such as multi-step Arrhenius kinetics or viscoelastic constitutive laws — frequently exhibit curved parameter identifiability ridges and systematic structural model discrepancy where local Jacobian ellipses break down. Continue to [Vol. II Ch. 14 · MCMC Physical Calibration](https://ktwyw.github.io/engstat-advanced/notebooks/mcmc-physical-calibration), [Vol. II Ch. 15 · Hierarchical Pooling and Model Discrepancy](https://ktwyw.github.io/engstat-advanced/notebooks/hierarchical-and-discrepancy), and [Vol. II Ch. 12 · Conformal Prediction](https://ktwyw.github.io/engstat-advanced/notebooks/fdr-and-conformal-prediction).'
 
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['08_calibration_and_nonlinear'], 1))),
@@ -2976,7 +2998,7 @@ CHAPTERS_00_09['09_anova'] = [
         '    ax1.plot(idx_c + np.linspace(-0.11, 0.11, vals.size), vals, "o", color=plotting.COLORS["cobalt"], ms=4.3, alpha=0.8)\n'
         'ax1.set_xticks(np.arange(1, 5))\n'
         'ax1.set_xticklabels(cat_names)\n'
-        'ax1.set_xlabel("Supported metal catalyst")\n'
+        'ax1.set_xlabel("Supported metal catalyst (-)")\n'
         'ax1.set_ylabel("Hydrogenation conversion yield (%)")\n'
         'plotting.panel_label(ax1, "(a)", "Reactor yield by catalyst")\n\n'
         'tukey_rows = res_cat.extra["tukey"]\n'
@@ -2989,6 +3011,7 @@ CHAPTERS_00_09['09_anova'] = [
         'ax2.set_yticklabels([f"{r[0]} - {r[1]}" for r in tukey_rows])\n'
         'ax2.yaxis.set_minor_locator(plt.NullLocator())\n'
         'ax2.set_xlabel("Yield difference 95% Tukey CI (% points)")\n'
+        'ax2.set_ylabel("Catalyst pair (-)")\n'
         'plotting.panel_label(ax2, "(b)", "Simultaneous Tukey-Kramer CIs")\n'
         'plt.show()'
     ),
@@ -3074,7 +3097,8 @@ CHAPTERS_00_09['09_anova'] = [
             "<details><summary><strong>Self-Check Question 2: Why can't two_way test for an A x B interaction if you only run r = 1 measurement in each of the a * b grid cells?</strong></summary>\n"
             '\n'
             'Because with only $r = 1$ reading per cell, each single reading *is* its own cell average with $y_{ij1} = \\bar y_{ij\\cdot}$, making within-cell repeat error $\\mathrm{SS}\\mathstrut_E = 0$ with $\\nu_E = ab(1 - 1) = 0$ degrees of freedom. Without at least $r \\ge 2$ repeat runs inside cells (or an independent noise estimate), there is no way to tell whether non-parallel kinks across the grid come from a real physical $A \\times B$ interaction or ordinary run-to-run measurement noise.\n'
-            '</details>'
+            '</details>\n\n'
+            '> **Where to Go Next in Volume II (`engstat-advanced`):** When you compare dozens of batches, laboratories, or supplier lots — especially with unequal within-lab precisions or high-throughput screening — fixed-effects ANOVA and family-wise Tukey cutoffs are no longer optimal. Continue to [Vol. II Ch. 15 · Multi-Lot Partial Pooling and Mandel–Paule Consensus](https://ktwyw.github.io/engstat-advanced/notebooks/hierarchical-and-discrepancy) and [Vol. II Ch. 12 · FDR Screening](https://ktwyw.github.io/engstat-advanced/notebooks/fdr-and-conformal-prediction).'
 
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES['09_anova'], 1))),

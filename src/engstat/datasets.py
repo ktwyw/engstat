@@ -23,6 +23,17 @@ from pathlib import Path
 
 import numpy as np
 
+__all__ = [
+    "FILTRATION",
+    "INFO",
+    "available",
+    "info",
+    "list_datasets",
+    "load",
+    "path",
+    "read_nist",
+]
+
 # Montgomery, Design and Analysis of Experiments (9th ed., 2017, Example 6.2):
 # 2^4 filtration-rate experiment in standard Yates order.
 FILTRATION = {
@@ -66,11 +77,12 @@ INFO = {
     "filtration": (
         "PUBLISHED TEXTBOOK BENCHMARK (in-memory). Montgomery (2017), Design and Analysis of "
         "Experiments, 9th ed., Example 6.2: unreplicated 2^4 chemical filtration-rate experiment "
-        "in standard Yates order (N = 16 runs; Chapters 10 and 16). Load via load('filtration')."
+        "in standard Yates order (N = 16 runs; Chapter 10). Load via load('filtration')."
     ),
 }
 
 _FILES = {k for k in INFO if k != "filtration"}
+_FILE_BY_STEM = {Path(k).stem: k for k in _FILES}
 
 
 def available(include_in_memory: bool = False) -> list[str]:
@@ -78,33 +90,49 @@ def available(include_in_memory: bool = False) -> list[str]:
     return sorted(INFO if include_in_memory else _FILES)
 
 
+def list_datasets() -> list[str]:
+    """Return sorted names of all 7 bundled datasets (files and in-memory benchmarks)."""
+    return available(include_in_memory=True)
+
+
 def path(name: str) -> str:
-    """Filesystem path of a bundled data file (works when engstat is installed, including on Colab)."""
-    if name not in _FILES:
+    """Filesystem path of a bundled data file (accepts filename with or without extension)."""
+    fname = name if name in _FILES else _FILE_BY_STEM.get(name)
+    if fname is None:
         raise KeyError(f"Unknown data file {name!r}. Available files: {', '.join(sorted(_FILES))}")
-    return str(resources.files("engstat.data").joinpath(name))
+    return str(resources.files("engstat.data").joinpath(fname))
 
 
 def info(name: str) -> str:
     """Source, content, and license provenance of a bundled data file or named dataset."""
-    key = "longley.csv" if name == "longley" else name
-    if key not in INFO:
+    key = name if name in INFO else _FILE_BY_STEM.get(name)
+    if key is None:
         raise KeyError(f"Unknown dataset {name!r}. Available: {', '.join(sorted(INFO))}")
     return INFO[key]
 
 
-def load(name: str) -> dict[str, np.ndarray | list[str]]:
-    """Load a bundled dataset as a dict of column arrays. Available: ``'longley'``, ``'filtration'``."""
+def load(name: str) -> dict[str, object]:
+    """Load any of the 7 bundled datasets by stem or filename into a dict of arrays / metadata."""
     if name == "filtration":
         return {"factors": list(FILTRATION["factors"]), "rate": FILTRATION["rate"].copy()}
-    fname = {"longley": "longley.csv", "longley.csv": "longley.csv"}.get(name)
+    fname = name if name in _FILES else _FILE_BY_STEM.get(name)
     if fname is None:
-        raise KeyError(f"Unknown dataset {name!r}; available: 'longley', 'filtration'.")
+        raise KeyError(f"Unknown dataset {name!r}; available: {', '.join(list_datasets())}.")
+    if fname.endswith(".dat"):
+        return read_nist(fname)
     with resources.files("engstat.data").joinpath(fname).open(encoding="utf-8") as fh:
-        rows = list(csv.reader(fh))
+        clean_lines = [ln for ln in fh if ln.strip() and not ln.lstrip().startswith("#")]
+    rows = list(csv.reader(clean_lines))
     header = [h.strip('"') for h in rows[0]]
-    data = np.array([[float(v) for v in r] for r in rows[1:]], dtype=float)
-    return {h: data[:, i] for i, h in enumerate(header)}
+    data_rows = rows[1:]
+    out: dict[str, object] = {}
+    for i, h in enumerate(header):
+        col_vals = [r[i] for r in data_rows]
+        try:
+            out[h] = np.array([float(v) for v in col_vals], dtype=float)
+        except ValueError:
+            out[h] = np.array(col_vals, dtype=str)
+    return out
 
 
 def read_nist(name: str) -> dict[str, object]:

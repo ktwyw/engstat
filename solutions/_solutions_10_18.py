@@ -71,8 +71,8 @@ ax1.barh(ypos, mags, color=bar_cols, height=0.72)
 ax1.axvline(res.me, color=plotting.COLORS["ink"], ls="--", lw=1.2, label=f"ME = {res.me:.2f}")
 ax1.axvline(res.sme, color=plotting.COLORS["plum"], ls=":", lw=1.3, label=f"SME = {res.sme:.2f}")
 ax1.set_yticks(ypos, labels)
-ax1.set_xlabel("Absolute effect magnitude |c_j| (gal/h)")
-ax1.set_ylabel("Factorial contrast")
+ax1.set_xlabel(r"Absolute effect magnitude $|c_j|$ (gal/h)")
+ax1.set_ylabel("Factorial contrast (-)")
 ax1.legend(loc="lower right")
 plotting.panel_label(ax1, "(a)", "Lenth Pareto screening")
 
@@ -88,13 +88,15 @@ for c_lv, d_lv, lbl, col, sty in combo_specs:
     ax2.plot(x_a, y_line, sty, color=col, label=lbl)
 ax2.scatter([1.0, 1.0], obs_opt, color=plotting.COLORS["carmine"], zorder=5, s=28)
 ax2.set_xticks([-1.0, 1.0], ["-1 (low)", "+1 (high)"])
-ax2.set_xlabel("Coded temperature x_A (-)")
+ax2.set_xlabel(r"Coded temperature $x_A$ (-)")
 ax2.set_ylabel("Filtration rate (gal/h)")
 ax2.set_ylim(35.0, 118.0)
 ax2.legend(loc="upper left")
 plotting.panel_label(ax2, "(b)", "AC and AD interaction profiles")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** Five terms stand clearly above the noise threshold $\mathrm{ME} = 6.75$ gal/h: temperature $A = +21.625$, formaldehyde concentration $C = +9.875$, stirring rate $D = +14.625$, and the two temperature interactions $AC = -18.125$ and $AD = +16.625$ gal/h. Vessel pressure $B$ and all interactions involving $B$ sit inside experimental noise. Even though formaldehyde $C$ has a positive main effect overall, the strong negative $AC$ interaction reverses its slope when running hot: operating at high temperature $x_A = +1$, low formaldehyde $x_C = -1$, and fast stirring $x_D = +1$ predicts a peak filtration rate of 100.625 gal/h, matching the two actual runs at those settings (100 and 104 gal/h). On the plant floor, this recipe maximizes throughput, cuts chemical usage, and lets engineers pick pressure $x_B \in [-1, +1]$ purely for pump economy.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` ranks all 15 absolute factorial effects against Lenth's dashed individual cutoff $\mathrm{ME}$ and dotted simultaneous cutoff $\mathrm{SME}$, separating the five active crimson bars — $A$, $AC$, $AD$, $D$, and $C$ — cleanly from the ten cerulean noise contrasts. Panel `(b)` plots predicted filtration rate across low and high temperature $x_A$ for all four $(C, D)$ combinations, showing the non-parallel $AC$ slope reversal that pushes $(x_A = +1, x_C = -1, x_D = +1)$ to the top right alongside the two carmine replicate points.
+
+**Engineering Takeaway:** Five terms stand clearly above the noise threshold $\mathrm{ME} = 6.75$ gal/h: temperature $A = +21.625$, formaldehyde concentration $C = +9.875$, stirring rate $D = +14.625$, and the two temperature interactions $AC = -18.125$ and $AD = +16.625$ gal/h. Vessel pressure $B$ and all interactions involving $B$ sit inside experimental noise. Even though formaldehyde $C$ has a positive main effect overall, the strong negative $AC$ interaction reverses its slope when running hot: operating at high temperature $x_A = +1$, low formaldehyde $x_C = -1$, and fast stirring $x_D = +1$ predicts a peak filtration rate of 100.625 gal/h, matching the two actual runs at those settings (100 and 104 gal/h). On the plant floor, this recipe maximizes throughput, cuts chemical usage, and lets engineers pick pressure $x_B \in [-1, +1]$ purely for pump economy.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** When we run only an 8-run $2^{4-1}$ half-fraction $\mathbf D_{1/2}$ instead of all 16 combinations, some main-effect and two-factor interaction columns become identical (aliased), giving a nonzero dot product so their physical effects are tangled together. Adding a second 8-run fold-over block $\mathbf D_{\mathrm{rev}} = -\mathbf D_{1/2}$ flips every $+1$ level to ${}-1$ and every ${}-1$ level to $+1$.
@@ -287,7 +289,7 @@ ax1.semilogy(shifts, [spc.arl_shewhart(s, n=1) for s in shifts], color=plotting.
 ax1.semilogy(shifts, [spc.arl_ewma(s, lam=0.2, L=3.0) for s in shifts], color=plotting.COLORS["crimson"], label="EWMA (n = 1)")
 ax1.semilogy(shifts, [spc.arl_cusum(s, k=0.5, h=5.0) for s in shifts], color=plotting.COLORS["cerulean"], ls="--", label="CUSUM (n = 1)")
 ax1.semilogy(shifts, [spc.arl_shewhart(s, n=5) for s in shifts], color=plotting.COLORS["plum"], ls="-.", label="Shewhart (n = 5)")
-ax1.set_xlabel("Process mean shift delta (sigma units)")
+ax1.set_xlabel(r"Process mean shift $\delta$ ($\sigma$ units)")
 ax1.set_ylabel("Average run length (observations or subgroups)")
 ax1.legend(loc="upper right")
 plotting.panel_label(ax1, "(a)", "ARL shift-detection comparison")
@@ -299,12 +301,14 @@ pmf_geo = p_det * (1.0 - p_det) ** (k_vals - 1)
 ax2.bar(k_vals, pmf_emp, width=0.68, color=plotting.COLORS["sky"], edgecolor=plotting.COLORS["cobalt"], label="Monte Carlo PMF")
 ax2.plot(k_vals, pmf_geo, "o-", color=plotting.COLORS["crimson"], ms=4, label="Exact geometric PMF")
 ax2.axvline(arl_sh5, color=plotting.COLORS["ink"], ls="--", lw=1.2, label=f"ARL = {arl_sh5:.2f}")
-ax2.set_xlabel("Run length k (subgroups of n = 5)")
-ax2.set_ylabel("Detection probability P(K = k) (-)")
+ax2.set_xlabel(r"Run length $k$ (subgroups of $n = 5$)")
+ax2.set_ylabel(r"Detection probability $P(K = k)$ (-)")
 ax2.legend(loc="upper right")
-plotting.panel_label(ax2, "(b)", "Shewhart n = 5 run-length distribution")
+plotting.panel_label(ax2, "(b)", r"Shewhart $n = 5$ run-length distribution")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** With $n = 5$ parts per subgroup, a $1\sigma$ shift triggers a Shewhart $\bar{X}$ alarm in 4.50 subgroups (22.5 inspected parts) on average, while EWMA at 3.32 subgroups and CUSUM at 3.52 subgroups save more than a full subgroup by carrying memory across samples. When parts are checked individually with $n = 1$ (common in chemical batches or slow CMM inspections), the memory gap widens fourfold: Shewhart averages 43.9 parts to catch a $1\sigma$ drift versus 10.8 parts for EWMA and 10.4 parts for CUSUM. Panel (b) also highlights a key shop-floor risk of memoryless charts: because geometric wait times have a wide right tail, more than 10 % of $1\sigma$ shifts run past 9 subgroups (45 parts) before triggering a $3\sigma$ alarm.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` compares Average Run Length on a logarithmic axis across process shifts $\delta \in [0, 2\sigma]$, showing EWMA (solid crimson) and CUSUM (dashed cerulean) dropping far steeper than individual Shewhart $3\sigma$ limits (solid cobalt) on moderate shifts. Panel `(b)` overlays the simulated run-length histogram for the $n = 5$ $\bar{X}$ chart at $\delta = 1\sigma$ (sky bars) with the exact geometric probability mass function (crimson circles) and dashed $\mathrm{ARL} = 4.50$ mean.
+
+**Engineering Takeaway:** With $n = 5$ parts per subgroup, a $1\sigma$ shift triggers a Shewhart $\bar{X}$ alarm in 4.50 subgroups (22.5 inspected parts) on average, while EWMA at 3.32 subgroups and CUSUM at 3.52 subgroups save more than a full subgroup by carrying memory across samples. When parts are checked individually with $n = 1$ (common in chemical batches or slow CMM inspections), the memory gap widens fourfold: Shewhart averages 43.9 parts to catch a $1\sigma$ drift versus 10.8 parts for EWMA and 10.4 parts for CUSUM. Panel (b) also highlights a key shop-floor risk of memoryless charts: because geometric wait times have a wide right tail, more than 10 % of $1\sigma$ shifts run past 9 subgroups (45 parts) before triggering a $3\sigma$ alarm.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** An estimated capability index $\hat C_{pk}$ computed from $n$ parts carries two sources of sampling noise: uncertainty in where the sample average $\bar{x}$ sits relative to the specification limits, and uncertainty in the estimated short-term spread $\hat\sigma_W$ computed from consecutive two-point moving ranges.
@@ -499,7 +503,7 @@ ax1.plot(xg_lo, 100.0 * p_fa(xg_lo), color=plotting.COLORS["crimson"], label="Fa
 ax1.plot(xg_hi, 100.0 * p_fa(xg_hi), color=plotting.COLORS["crimson"])
 ax1.axvline(lsl, color=plotting.COLORS["ink"], ls="--", lw=1.1)
 ax1.axvline(usl, color=plotting.COLORS["ink"], ls="--", lw=1.1, label="LSL / USL")
-ax1.set_xlabel("True part dimension x (mm)")
+ax1.set_xlabel(r"True part dimension $x$ (mm)")
 ax1.set_ylabel("Misclassification probability (%)")
 ax1.legend(loc="upper center")
 plotting.panel_label(ax1, "(a)", "Risk near spec limits (25% GRR)")
@@ -516,12 +520,14 @@ ax2.plot(grr_pcts, fr_curve, color=plotting.COLORS["cobalt"])
 ax2.axvline(10.0, color=plotting.COLORS["cerulean"], ls=":", lw=1.2, label="10% acceptable")
 ax2.axvline(30.0, color=plotting.COLORS["crimson"], ls="--", lw=1.2, label="30% unacceptable")
 ax2.plot(25.0, 100.0 * fr_exact, "o", color=plotting.COLORS["carmine"], ms=6)
-ax2.set_xlabel("Gauge precision-to-tolerance ratio 6*sigma_GRR / T (%)")
+ax2.set_xlabel(r"Gauge precision-to-tolerance ratio $6\sigma_{\mathrm{GRR}} / T$ (%)")
 ax2.set_ylabel("Mean false-reject rate (%)")
 ax2.legend(loc="upper left")
 plotting.panel_label(ax2, "(b)", "Producer scrap risk vs %GRR")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** A borderline gauge taking up 25 % of the tolerance band falsely scraps 3.32 % of uniformly spread good parts — and 28.5 % of good parts sitting within 0.05 mm of $\mathrm{LSL}$ or $\mathrm{USL}$ — while falsely passing 6.65 % of out-of-spec parts in the adjacent $\pm 0.25$ mm shoulders. Whenever machining spread fills most of the tolerance band near $C_p \approx 1.0$, quality engineers protect customers by *guard-banding* (tightening internal shop acceptance limits inward by $1\sigma_{\mathrm{GRR}}$ to $2\sigma_{\mathrm{GRR}}$ units), trading higher internal rework for fewer nonconforming escapes.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` plots pointwise misclassification risk near the dashed specification walls $\mathrm{LSL}$ and $\mathrm{USL}$ at 25 % Gauge R&R: false-reject probability on good parts (cobalt) climbs steeply toward 50 % right inside each wall while false-accept probability on out-of-spec parts (crimson) mirrors it just outside. Panel `(b)` traces average producer scrap rate across gauge precision-to-tolerance ratios from 5 % to 40 %, marking the 25 % operating point (carmine circle) between the dotted 10 % acceptable and dashed 30 % unacceptable AIAG gates.
+
+**Engineering Takeaway:** A borderline gauge taking up 25 % of the tolerance band falsely scraps 3.32 % of uniformly spread good parts — and 28.5 % of good parts sitting within 0.05 mm of $\mathrm{LSL}$ or $\mathrm{USL}$ — while falsely passing 6.65 % of out-of-spec parts in the adjacent $\pm 0.25$ mm shoulders. Whenever machining spread fills most of the tolerance band near $C_p \approx 1.0$, quality engineers protect customers by *guard-banding* (tightening internal shop acceptance limits inward by $1\sigma_{\mathrm{GRR}}$ to $2\sigma_{\mathrm{GRR}}$ units), trading higher internal rework for fewer nonconforming escapes.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** In a balanced $p \times o \times r$ measurement array (parts $\times$ operators $\times$ repeats), two-way ANOVA computes four mean squares from overall average $\bar Y_{\cdots}$, part averages $\bar Y_{i\cdot\cdot}$, operator averages $\bar Y_{\cdot j\cdot}$, and part-operator cell averages $\bar Y_{ij\cdot}$: within-cell repeat scatter $\mathrm{MS}\mathstrut_E$, part-by-operator interaction $\mathrm{MS}\mathstrut_{PO}$, between-operator spread $\mathrm{MS}\mathstrut_O$, and between-part spread $\mathrm{MS}\mathstrut_P$.
@@ -699,26 +705,28 @@ fig, (ax1, ax2) = plotting.figure(1, 2)
 t_grid = np.linspace(20.0, 3800.0, 300)
 ax1.step(np.r_[0.0, km.time], np.r_[1.0, km.survival], where="post",
          color=plotting.COLORS["cerulean"], lw=1.5, label="Kaplan-Meier")
-ax1.plot(t_grid, weib.reliability(t_grid), color=plotting.COLORS["cobalt"], label=f"Weibull (beta={weib.beta:.2f})")
-ax1.plot(t_grid, np.exp(-t_grid / mtbf), "--", color=plotting.COLORS["crimson"], label="Exponential (beta=1)")
+ax1.plot(t_grid, weib.reliability(t_grid), color=plotting.COLORS["cobalt"], label=rf"Weibull ($\beta = {weib.beta:.2f}$)")
+ax1.plot(t_grid, np.exp(-t_grid / mtbf), "--", color=plotting.COLORS["crimson"], label=r"Exponential ($\beta = 1$)")
 ax1.axhline(0.90, color=plotting.COLORS["muted"], ls=":", lw=1.0)
 ax1.errorbar([b10_weib], [0.90], xerr=[[b10_weib - ci10_weib[0]], [ci10_weib[1] - b10_weib]],
-             fmt="o", color=plotting.COLORS["cobalt"], capsize=3, ms=5, label="Weibull B10 (95% CI)")
+             fmt="o", color=plotting.COLORS["cobalt"], capsize=3, ms=5, label=r"Weibull $B_{10}$ (95% CI)")
 ax1.plot(b10_exp, 0.90, "s", color=plotting.COLORS["crimson"], ms=5)
-ax1.set_xlabel("Operating time t (h)")
-ax1.set_ylabel("Reliability R(t) (-)")
+ax1.set_xlabel(r"Operating time $t$ (h)")
+ax1.set_ylabel(r"Reliability $R(t)$ (-)")
 ax1.set_ylim(0.0, 1.05)
 ax1.legend(loc="lower left")
-plotting.panel_label(ax1, "(a)", "Survival and B10 life comparison")
+plotting.panel_label(ax1, "(a)", r"Survival and $B_{10}$ life comparison")
 
 ax2.plot(t_grid, 1e4 * weib.hazard(t_grid), color=plotting.COLORS["cobalt"], label="Weibull wear-out hazard")
 ax2.axhline(1e4 / mtbf, color=plotting.COLORS["crimson"], ls="--", label="Exponential constant hazard")
-ax2.set_xlabel("Operating time t (h)")
-ax2.set_ylabel("Hazard rate h(t) (10^-4 h^-1)")
+ax2.set_xlabel(r"Operating time $t$ (h)")
+ax2.set_ylabel(r"Hazard rate $h(t)$ ($10^{-4}\ \mathrm{h}^{-1}$)")
 ax2.legend(loc="upper left")
 plotting.panel_label(ax2, "(b)", "Instantaneous failure rate")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** Forcing a constant-rate exponential model onto fatigue-limited bearings where $\hat\beta = 3.36$ yields $\mathrm{MTBF} = 3605$ h and predicts $\hat B_{10,\mathrm{exp}} = 380$ h — nearly four times shorter than the Weibull estimate $\hat B_{10,\mathrm{W}} = 1499$ h, and less than one-third of the earliest observed failure at 1150 h. Using $\mathrm{MTBF}$ rules on mechanical wear-out parts causes two costly maintenance mistakes: it schedules premature replacements during the virtually failure-free first 1000 hours while failing to anticipate the steep wear-out hazard past 2500 hours shown in Panel (b).'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` compares the nonparametric Kaplan–Meier survival staircase (cerulean) against the fitted wear-out Weibull curve (solid cobalt) and constant-rate exponential curve (dashed crimson): along the dotted $R(t) = 0.90$ line, the exponential $B_{10}$ marker (crimson square) drops far to the left of the Weibull $B_{10}$ interval (cobalt circle and error bar). Panel `(b)` plots instantaneous hazard rates, contrasting the flat dashed exponential rate against the accelerating cobalt Weibull wear-out curve.
+
+**Engineering Takeaway:** Forcing a constant-rate exponential model onto fatigue-limited bearings where $\hat\beta = 3.36$ yields $\mathrm{MTBF} = 3605$ h and predicts $\hat B_{10,\mathrm{exp}} = 380$ h — nearly four times shorter than the Weibull estimate $\hat B_{10,\mathrm{W}} = 1499$ h, and less than one-third of the earliest observed failure at 1150 h. Using $\mathrm{MTBF}$ rules on mechanical wear-out parts causes two costly maintenance mistakes: it schedules premature replacements during the virtually failure-free first 1000 hours while failing to anticipate the steep wear-out hazard past 2500 hours shown in Panel (b).'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** Starting from the Weibull cumulative failure curve $F(t) = 1 - \exp[-(t / \eta)^\beta]$, taking logarithms twice turns the curve into a straight line between $\ln t$ and $y = \ln[-\ln(1 - F(t))]$. For $n$ complete failure times sorted from earliest to latest, $t_{(1)} \le \dots \le t_{(n)}$, we estimate the cumulative failure fraction at order index $i$ using Bénard's median-rank formula $F_i = (i - 0.3) / (n + 0.4)$, which closely approximates the median of order statistic $i$ out of $n$ uniform $[0, 1]$ random values.
@@ -866,7 +874,8 @@ bar_c = [
 xp = np.arange(len(cases))
 ax1.bar(xp, 1e3 * np.asarray(uc_vals), width=0.58, color=bar_c)
 ax1.set_xticks(xp, cases, rotation=15)
-ax1.set_ylabel("Combined uncertainty u_c(rho) (mg/cm^3)")
+ax1.set_xlabel("Instrument upgrade scenario (-)")
+ax1.set_ylabel(r"Combined uncertainty $u_c(\rho)$ ($\mathrm{mg/cm^3}$)")
 ax1.set_ylim(0.0, 11.8)
 plotting.panel_label(ax1, "(a)", "Cylinder density upgrade leverage")
 
@@ -877,14 +886,16 @@ ax2.plot(yg, stats.norm.pdf(yg, gum_q.value, gum_q.u), color=plotting.COLORS["cr
          label="GUM normal approx")
 ax2.axvline(mc_q.interval[1], color=plotting.COLORS["cobalt"], ls="--", lw=1.2, label="MC 95% upper")
 ax2.axvline(gum_lo, color=plotting.COLORS["crimson"], ls=":", lw=1.2, label="GUM 95% lower (< 0)")
-ax2.set_xlabel("Output quantity y = x^2 (-)")
+ax2.set_xlabel(r"Output quantity $y = x^2$ (-)")
 ax2.set_ylabel("Probability density (-)")
 ax2.set_xlim(-0.04, 0.11)
 ax2.set_ylim(0.0, 55.0)
 ax2.legend(loc="upper right")
-plotting.panel_label(ax2, "(b)", "Nonlinear propagation y = x^2")
+plotting.panel_label(ax2, "(b)", r"Nonlinear propagation $y = x^2$")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** At $x = 0.10 \pm 0.10$, linear slope propagation reports $0.010 \pm 0.039$ with a 95 % interval of $[-0.029, +0.049]$ — assigning substantial probability to negative values of a squared number while understating the true Monte Carlo 95 % upper bound of 0.070 by nearly 30 %. Whenever second-order curvature $\frac{1}{2}\lvert f^{\prime\prime}(x)\rvert u^2(x)$ approaches the linear slope term $\lvert f^{\prime}(x)\rvert u(x)$ — such as orifice-plate flowmeters near zero differential pressure — use Monte Carlo propagation so output bounds respect physical limits and capture the skewed tail.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` summarizes the Exercise 1 cylinder-density upgrade leverage: halving diameter uncertainty cuts combined $u_c(\rho)$ nearly in half, whereas halving height uncertainty trims it modestly and halving balance uncertainty leaves the bar virtually unchanged from baseline. Panel `(b)` compares the JCGM 101 Monte Carlo density of $y = x^2$ at $x = 0.10 \pm 0.10$ (sky histogram, piled against $y \ge 0$ with a long right tail reaching the dashed cobalt 95 % upper bound) against the symmetric GUM bell curve (solid crimson), whose dotted lower 95 % bound spills unphysically below zero.
+
+**Engineering Takeaway:** At $x = 0.10 \pm 0.10$, linear slope propagation reports $0.010 \pm 0.039$ with a 95 % interval of $[-0.029, +0.049]$ — assigning substantial probability to negative values of a squared number while understating the true Monte Carlo 95 % upper bound of 0.070 by nearly 30 %. Whenever second-order curvature $\frac{1}{2}\lvert f^{\prime\prime}(x)\rvert u^2(x)$ approaches the linear slope term $\lvert f^{\prime}(x)\rvert u(x)$ — such as orifice-plate flowmeters near zero differential pressure — use Monte Carlo propagation so output bounds respect physical limits and capture the skewed tail.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** Monte Carlo uncertainty propagation bypasses partial derivatives by drawing $M = 200000$ random input sets $(m^{(r)}, d^{(r)}, h^{(r)})$ directly from each input's distribution (a scaled Student $t$ distribution with $\nu = 5$ degrees of freedom for the 6 balance readings, and normal distributions for diameter and height) and evaluating $\rho^{(r)} = 4m^{(r)} / (\pi [d^{(r)}]^2 h^{(r)})$ on every draw.
@@ -1047,7 +1058,7 @@ lows_g = [describe.tolerance_interval(a, 0.99, 0.95, kind="lower")[0] for a in g
 mins_g = [float(a.min()) for a in grp_arrays]
 xpos = np.arange(len(suppliers))
 ax2.plot(xpos, means_g, "o", color=plotting.COLORS["cobalt"], ms=6, label="Sample mean")
-ax2.plot(xpos, mins_g, "^", color=plotting.COLORS["cerulean"], ms=6, label="Order statistic X_(1)")
+ax2.plot(xpos, mins_g, "^", color=plotting.COLORS["cerulean"], ms=6, label=r"Order statistic $X_{(1)}$")
 ax2.plot(xpos, lows_g, "s", color=plotting.COLORS["crimson"], ms=6, label="Normal 99%/95% lower")
 for xi, lo_i, mu_i in zip(xpos, lows_g, means_g):
     ax2.plot([xi, xi], [lo_i, mu_i], "-", color=plotting.COLORS["muted"], lw=1.1, zorder=1)
@@ -1055,11 +1066,14 @@ ax2.axhline(SPEC_MIN_MPA, color=plotting.COLORS["ink"], ls="--", lw=1.2, label="
 ax2.set_xticks(xpos, [f"Supplier {s}" for s in suppliers])
 ax2.set_xlim(-0.45, 2.55)
 ax2.set_ylim(336.0, 426.0)
+ax2.set_xlabel("Steel supplier (-)")
 ax2.set_ylabel("Yield strength (MPa)")
 ax2.legend(loc="upper right")
 plotting.panel_label(ax2, "(b)", "Parametric vs order-statistic bounds")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** Supplier C's readings look comfortably bell-shaped (with Shapiro–Wilk $p = 0.672$ and Anderson–Darling $p = 0.673$ showing no departure), giving a normal-theory 99 %/95 % lower tolerance bound of 340.87 MPa — 14.1 MPa below the 355 MPa S355 floor. Even without any bell-curve assumption, Supplier C's weakest tested bar at $X_{(1)} = 346.30$ MPa already failed below 355 MPa, and with only $n = 29$ pulls $X_{(1)}$ covers 90.19 % of production at 95 % confidence (certifying 99 %/95 % from $X_{(1)}$ alone requires $n = 299$ destructive tests). Supplier C clearly fails S355 qualification.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` plots Supplier C's cleaned yield strengths (cobalt circles) along the straight crimson normal reference line, showing one specimen already dipping below the dashed 355 MPa S355 floor. Panel `(b)` compares each supplier's sample mean (cobalt circles), minimum tested bar $X_{(1)}$ (cerulean triangles), and normal 99 %/95 % lower tolerance bound (crimson squares) against the dashed 355 MPa specification, confirming that Suppliers A and B clear 355 MPa while Supplier C falls below on both bounds.
+
+**Engineering Takeaway:** Supplier C's readings look comfortably bell-shaped (with Shapiro–Wilk $p = 0.672$ and Anderson–Darling $p = 0.673$ showing no departure), giving a normal-theory 99 %/95 % lower tolerance bound of 340.87 MPa — 14.1 MPa below the 355 MPa S355 floor. Even without any bell-curve assumption, Supplier C's weakest tested bar at $X_{(1)} = 346.30$ MPa already failed below 355 MPa, and with only $n = 29$ pulls $X_{(1)}$ covers 90.19 % of production at 95 % confidence (certifying 99 %/95 % from $X_{(1)}$ alone requires $n = 299$ destructive tests). Supplier C clearly fails S355 qualification.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** A reliable incoming-material cleaning function copies the raw table first (so the original CSV data are never overwritten) and records an explicit audit-log line across five sequential stages: (1) drop exact duplicate rows, (2) trim whitespace and standardize supplier labels to `"A"`, `"B"`, `"C"`, (3) convert any `ksi` rows to `MPa` using 1 ksi = 6.894757 MPa, (4) remove rows with missing yield strength, and (5) screen each supplier group for gross decimal-point typos using a robust $z$ score.
@@ -1173,7 +1187,7 @@ assert oc_table[0.05][0] < oc_table[0.05][2] - 0.07'''),
 
 $$
 \mathrm{ATI}(p) = n\,P_a(p) + N\bigl[1 - P_a(p)\bigr]
-= n + \bigl[1 - P_a(p)\bigr](N - n)
+= n + \bigl[1 - P_a(p)\bigr]\,(N - n)
 $$'''),
             code(r'''# Compare lot rejection rate and Average Total Inspection (ATI) at p = 1.0% vs p = 0.3%
 plan_5000 = sampling.SamplingPlan(132, 3, lot_size=5000)
@@ -1227,8 +1241,8 @@ ax1.plot(100.0 * p_grid, sampling.oc_attributes(n_s, c_s, p_grid, lot_size=5000)
          color=plotting.COLORS["cobalt"], label="Hypergeometric (N = 5000)")
 ax1.plot(100.0 * p_grid, sampling.oc_attributes(n_s, c_s, p_grid), "--",
          color=plotting.COLORS["crimson"], label="Binomial limit")
-ax1.set_xlabel("Incoming lot fraction defective p (%)")
-ax1.set_ylabel("Acceptance probability P_a(p) (-)")
+ax1.set_xlabel(r"Incoming lot fraction defective $p$ (%)")
+ax1.set_ylabel(r"Acceptance probability $P_a(p)$ (-)")
 ax1.legend(loc="upper right")
 plotting.panel_label(ax1, "(a)", "OC curves (n = 132, c = 3)")
 
@@ -1237,13 +1251,15 @@ ax2.plot(100.0 * p_grid, aoq_curve, color=plotting.COLORS["cobalt"], label="AOQ(
 ax2.axhline(100.0 * aoql_hand, color=plotting.COLORS["crimson"], ls="--", lw=1.2,
             label=f"AOQL = {100.0 * aoql_hand:.2f}%")
 ax2.plot(100.0 * p_star_hand, 100.0 * aoql_hand, "o", color=plotting.COLORS["carmine"], ms=5.5)
-ax2.set_xlabel("Incoming lot fraction defective p (%)")
+ax2.set_xlabel(r"Incoming lot fraction defective $p$ (%)")
 ax2.set_ylabel("Average outgoing quality AOQ (%)")
 ax2.set_ylim(0.0, 1.58)
 ax2.legend(loc="center right")
 plotting.panel_label(ax2, "(b)", "Rectifying AOQ ceiling (N = 5000)")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** Maximizing the binomial $\mathrm{AOQ}(p)$ curve matches `SamplingPlan(132, 3).aoql(5000)` to $10^{-15}$ with worst-case peak $\mathrm{AOQL} = 1.4330$ % at $p^\star = 2.2197$ % incoming defects, and agrees with the exact discrete 5000-bolt hypergeometric peak (1.4337 % at $D / N = 110 / 5000 = 2.20$ % defects) within $7 \times 10^{-6}$. Provided rejected lots truly receive 100 % error-free sorting, long-run outgoing quality reaching the assembly line is capped at 1.43 % defective even during an unexpected supplier quality upset.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` compares Operating Characteristic curves for $(n = 132, c = 3)$: the small-lot $N = 200$ hypergeometric curve (plum circles) drops noticeably steeper than the large-lot $N = 5000$ curve (solid cobalt), which lies virtually on top of the dashed crimson binomial limit. Panel `(b)` traces the rectifying Average Outgoing Quality curve $\mathrm{AOQ}(p)$ for $N = 5000$ bolts, rising with incoming defects at small $p$, peaking at the carmine dot along the dashed $\mathrm{AOQL} = 1.43$ % ceiling near $p^\star = 2.22$ %, and falling back toward zero as heavy lot rejections trigger 100 % screening.
+
+**Engineering Takeaway:** Maximizing the binomial $\mathrm{AOQ}(p)$ curve matches `SamplingPlan(132, 3).aoql(5000)` to $10^{-15}$ with worst-case peak $\mathrm{AOQL} = 1.4330$ % at $p^\star = 2.2197$ % incoming defects, and agrees with the exact discrete 5000-bolt hypergeometric peak (1.4337 % at $D / N = 110 / 5000 = 2.20$ % defects) within $7 \times 10^{-6}$. Provided rejected lots truly receive 100 % error-free sorting, long-run outgoing quality reaching the assembly line is capped at 1.43 % defective even during an unexpected supplier quality upset.'''),
         ],
     ],
 }
@@ -1294,7 +1310,7 @@ print(f"n = 30 ppm  (300 trials) : median = {ppm_med:.0f}, IQR = {ppm_q75 - ppm_
 assert ppu_lo95 < true_ppu < ppu_hi95
 assert (ppu_hi95 - ppu_lo95) > 0.50
 assert ppm_hi95 / max(ppm_lo95, 1.0) > 25.0'''),
-            md(r'''**Engineering Takeaway:** Even when fitting the exact true distribution family (`lognorm`, true $P_{pu} = 0.897$ and 2536 ppm above $\mathrm{USL} = 1.6$ µm), 30-part trials bounce across a 95 % range from $\hat P_{pu} = 0.59$ to 1.45, while predicted nonconforming parts swing more than twohundredfold from 67 ppm to 14 941 ppm. Small 30-piece trials on skewed characteristics cannot support precise ppm claims without bootstrap confidence intervals and sample sizes well above $n = 100$.'''),
+            md(r'''**Engineering Takeaway:** Even when fitting the exact true distribution family (`lognorm`, true $P_{pu} = 0.897$ and 2536 ppm above the $\mathrm{USL} = 1.6$ $\mu\mathrm{m}$ limit), 30-part trials bounce across a 95 % range from $\hat P_{pu} = 0.59$ to 1.45, while predicted nonconforming parts swing more than twohundredfold from 67 ppm to 14 941 ppm. Small 30-piece trials on skewed characteristics cannot support precise ppm claims without bootstrap confidence intervals and sample sizes well above $n = 100$.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** Two-parameter lognormal and Weibull curves can both trace the main hump of a 150-part right-skewed histogram closely, yet predict completely different defect rates beyond $\mathrm{USL}$ because their upper tails die off at very different mathematical speeds. Taking the negative logarithm of upper-tail exceedance probability $S(x) = 1 - F(x)$ compares how fast each tail drops off at large $x$:
@@ -1332,9 +1348,9 @@ ax1.hist(ra, bins=22, density=True, color=plotting.COLORS["sky"], edgecolor=plot
          alpha=0.75, label="Observed (n = 150)")
 ax1.plot(xg, fd_ln.pdf(xg), color=plotting.COLORS["cobalt"], label="Lognormal")
 ax1.plot(xg, fd_wb.pdf(xg), "--", color=plotting.COLORS["crimson"], label="Weibull")
-ax1.axvline(usl, color=plotting.COLORS["ink"], ls=":", lw=1.2, label="USL (1.6 um)")
-ax1.set_xlabel("Surface roughness Ra (um)")
-ax1.set_ylabel("Probability density (um^-1)")
+ax1.axvline(usl, color=plotting.COLORS["ink"], ls=":", lw=1.2, label=r"USL ($1.6\ \mu\mathrm{m}$)")
+ax1.set_xlabel(r"Surface roughness $R_a$ ($\mu\mathrm{m}$)")
+ax1.set_ylabel(r"Probability density ($\mu\mathrm{m}^{-1}$)")
 ax1.set_xlim(0.10, 2.95)
 ax1.legend(loc="upper right")
 plotting.panel_label(ax1, "(a)", "Bulk density agreement")
@@ -1348,13 +1364,15 @@ ax2.semilogy(xt, 1e6 * true_dist.sf(xt), ":", color=plotting.COLORS["ink"], lw=1
 ax2.semilogy(xt, 1e6 * fd_ln.sf(xt), color=plotting.COLORS["cobalt"], label="Lognormal fit")
 ax2.semilogy(xt, 1e6 * fd_wb.sf(xt), "--", color=plotting.COLORS["crimson"], label="Weibull fit")
 ax2.axvline(usl, color=plotting.COLORS["ink"], ls="--", lw=1.1)
-ax2.set_xlabel("Surface roughness threshold Ra (um)")
+ax2.set_xlabel(r"Surface roughness threshold $R_a$ ($\mu\mathrm{m}$)")
 ax2.set_ylabel("Exceedance rate (ppm)")
 ax2.set_ylim(10.0, 7e5)
 ax2.legend(loc="lower left")
 plotting.panel_label(ax2, "(b)", "Upper-tail divergence above USL")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** On the exact same 150 turned-shaft readings, the lognormal fit rightly flags an incapable machining operation at $\hat P_{pu} = 0.842$ with 3500 expected ppm (close to the true 2536 ppm), whereas the Weibull fit's pinched upper tail reports $\hat P_{pu} = 1.188$ and just 171 ppm — a twentyfold underestimate that flips the engineering verdict. Panel (a) shows why looking only at a histogram is dangerous: both curves fit the main bars similarly, and only the log-tail plot in Panel (b) reveals Weibull bending sharply below the observed tail points past 1.3 µm. Always pair skewed capability numbers with tail probability plots.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` overlays the 150-shaft roughness histogram with fitted lognormal (solid cobalt) and Weibull (dashed crimson) density curves to the left of the dotted $\mathrm{USL} = 1.6$ $\mu\mathrm{m}$ limit, where both curves appear deceptively similar over the main body. Panel `(b)` switches to a logarithmic exceedance-rate axis in ppm: past $1.3$ $\mu\mathrm{m}$, the dashed crimson Weibull tail dives an order of magnitude below the empirical cerulean points and dotted true lognormal curve across the dashed $\mathrm{USL}$ line.
+
+**Engineering Takeaway:** On the exact same 150 turned-shaft readings, the lognormal fit rightly flags an incapable machining operation at $\hat P_{pu} = 0.842$ with 3500 expected ppm (close to the true 2536 ppm), whereas the Weibull fit's pinched upper tail reports $\hat P_{pu} = 1.188$ and just 171 ppm — a twentyfold underestimate that flips the engineering verdict. Looking only at a bulk histogram is hazardous when both models fit the main bars similarly; always pair skewed capability numbers with logarithmic tail or probability plots past $1.3$ $\mu\mathrm{m}$.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** Rather than choosing a skewed distribution curve, the Box–Cox power transformation $y^{(\lambda)} = (x^\lambda - 1) / \lambda$ (which smoothly becomes $\ln x$ as $\lambda \to 0$ in the limit) stretches or compresses positive measurements $x_i > 0$ until they follow a symmetric normal bell curve.
@@ -1525,11 +1543,11 @@ for po_lvl, col, sty in (
     (0.90, plotting.COLORS["plum"], "-."),
 ):
     kap_curve = 1.0 - (1.0 - po_lvl) / (2.0 * pi_grid * (1.0 - pi_grid))
-    ax1.plot(100.0 * pi_grid, kap_curve, sty, color=col, label=f"p_o = {po_lvl:.0%}")
+    ax1.plot(100.0 * pi_grid, kap_curve, sty, color=col, label=rf"$p_o$ = {po_lvl:.0%}")
 ax1.axhline(0.75, color=plotting.COLORS["muted"], ls=":", lw=1.0, label="AIAG 0.75 min")
 ax1.plot(100.0 * 0.5 * (pa_p + pb_p), kappa_sim, "o", color=plotting.COLORS["carmine"], ms=5.5)
-ax1.set_xlabel("Marginal pass prevalence pi (%)")
-ax1.set_ylabel("Cohen's kappa (-)")
+ax1.set_xlabel(r"Marginal pass prevalence $\pi$ (%)")
+ax1.set_ylabel(r"Cohen's $\kappa$ (-)")
 ax1.set_ylim(-0.2, 1.02)
 ax1.legend(loc="lower left")
 plotting.panel_label(ax1, "(a)", "The kappa prevalence paradox")
@@ -1537,13 +1555,15 @@ plotting.panel_label(ax1, "(a)", "The kappa prevalence paradox")
 ax2.plot(ns_scan, widths_cp, color=plotting.COLORS["cobalt"], label="Clopper-Pearson (exact)")
 ax2.plot(ns_scan, widths_wilson, "--", color=plotting.COLORS["cerulean"], label="Wilson score")
 ax2.axhline(0.20, color=plotting.COLORS["crimson"], ls=":", lw=1.2, label="Target width 0.20")
-ax2.plot(n_min_cp, hi_42 - lo_42, "o", color=plotting.COLORS["carmine"], ms=5.5, label=f"n_min = {n_min_cp}")
-ax2.set_xlabel("Inspected sample size n (parts)")
+ax2.plot(n_min_cp, hi_42 - lo_42, "o", color=plotting.COLORS["carmine"], ms=5.5, label=rf"$n_{{\min}} = {n_min_cp}$")
+ax2.set_xlabel(r"Inspected sample size $n$ (parts)")
 ax2.set_ylabel("95% confidence interval width (-)")
 ax2.legend(loc="upper right")
 plotting.panel_label(ax2, "(b)", "Exact binomial CI width at 90% accuracy")
 plt.show()'''),
-            md(r'''**Engineering Takeaway:** On a 30-weld test kit, 27/30 (90.0 %) accuracy leaves a wide 95 % Clopper–Pearson interval from 73.5 % to 97.9 % (width 0.244). Enlarging the kit first brings the width under 0.20 at $n = 42$ parts (38/42 = 90.48 %, width 0.1997), experiences one small integer-rounding bump to 0.2035 at $n = 45$ (40/45 = 88.89 %), and stays permanently $\le 0.20$ for all $n \ge 46$, reaching width 0.1849 at 45/50 (90.00 %). That binomial precision requirement directly explains AIAG MSA's standard recommendation of $n = 50$ reference parts when qualifying visual inspectors and go/no-go gauges.'''),
+            md(r'''**How to Read the Figure:** Panel `(a)` illustrates the Exercise 1 prevalence paradox: even at high raw agreement (with $p_o = 90$ % to 98 %), Cohen's $\kappa$ plunges below the dotted AIAG $0.75$ threshold toward zero (carmine dot at $\pi = 95$ % pass rate) whenever defects become rare and chance agreement dominates. Panel `(b)` tracks the two-sided 95 % binomial confidence-interval width at 90 % observed inspector accuracy across kit sizes $n$, showing exact Clopper–Pearson width (solid cobalt, slightly wider and jagged compared with dashed cerulean Wilson bounds) crossing below the dotted $0.20$ target at the carmine $n_{\min} = 42$ marker and staying below $0.20$ for all $n \ge 46$.
+
+**Engineering Takeaway:** On a 30-weld test kit, 27/30 (90.0 %) accuracy leaves a wide 95 % Clopper–Pearson interval from 73.5 % to 97.9 % (width 0.244). Enlarging the kit first brings the width under 0.20 at $n = 42$ parts (38/42 = 90.48 %, width 0.1997), experiences one small integer-rounding bump to 0.2035 at $n = 45$ (40/45 = 88.89 %), and stays permanently $\le 0.20$ for all $n \ge 46$, reaching width 0.1849 at 45/50 (90.00 %). That binomial precision requirement directly explains AIAG MSA's standard recommendation of $n = 50$ reference parts when qualifying visual inspectors and go/no-go gauges.'''),
         ],
         [
             md(r'''**Step-by-Step Plan:** Reshaping the $30 \times 3 \times 2$ inspection table across all 3 inspectors and 2 repeat trials gives $m = 6$ pass/fail verdicts on each of the $N = 30$ welds. Counting how many times weld $i$ was called `"pass"` (count $n_{i,1}$ in column 1) versus `"fail"` (count $n_{i,2}$ in column 2) produces a $30 \times 2$ count matrix whose rows sum to $m = 6$.

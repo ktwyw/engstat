@@ -46,6 +46,17 @@ def test_weibull_b_life_and_b_life_ci():
     assert f.reliability(1000) == pytest.approx(np.exp(-1.0))
     assert f.cdf(0) == 0.0
     assert f.hazard(1000) == pytest.approx(2.0 / 1000.0)
+    assert f.hazard(0.0) == 0.0
+    assert rel.WeibullFit(1.0, 500.0, "given").hazard(0.0) == pytest.approx(1.0 / 500.0)
+    assert np.isinf(rel.WeibullFit(0.5, 500.0, "given").hazard(0.0))
+    h_arr = rel.WeibullFit(0.5, 500.0, "given").hazard([0.0, 500.0])
+    assert np.isinf(h_arr[0])
+    assert h_arr[1] == pytest.approx(0.5 / 500.0)
+    for meth in (f.reliability, f.cdf, f.hazard):
+        with pytest.raises(ValueError):
+            meth(-1.0)
+        with pytest.raises(ValueError):
+            meth([1.0, -0.1])
     assert f.mean_life == pytest.approx(1000.0 * 0.886227, rel=1e-5)
 
     with pytest.raises(ValueError):
@@ -105,6 +116,7 @@ def test_kaplan_meier_no_censoring_and_validation():
     assert np.all(km.survival[:-1] <= km.upper[:-1])
     assert km.lower[-1] == 0.0
     assert np.isnan(km.upper[-1])
+    assert "survival" in km.summary()
 
     with pytest.raises(ValueError):
         rel.kaplan_meier([1.0, 2.0], [True])
@@ -150,6 +162,14 @@ def test_gum_linear_exact_and_sub_picometer_scale():
     assert bq.sensitivity["q"] == pytest.approx(2.5, rel=1e-9)
     assert bq.u == pytest.approx(np.hypot(2.5 * uq, q_val * 1e-4), rel=1e-9)
 
+    # Small |x| << u(x) must step relative to |x| (not u(x)), avoiding x - h <= 0 domain violations
+    b_log = unc.propagate(lambda x: np.log(x), {"x": 1e-3}, {"x": 50.0})
+    assert b_log.sensitivity["x"] == pytest.approx(1e3, rel=1e-9)
+    assert b_log.u == pytest.approx(5e4, rel=1e-9)
+
+    b_cubic = unc.propagate(lambda x: x**3, {"x": 1e-4}, {"x": 100.0})
+    assert b_cubic.sensitivity["x"] == pytest.approx(3e-8, rel=1e-8)
+
 
 def test_gum_small_dof_and_correlated_warnings():
     b = unc.propagate(lambda a: a, {"a": 1.0}, {"a": 0.1}, dof={"a": 5})
@@ -182,6 +202,10 @@ def test_gum_validation_errors():
         unc.propagate(lambda a: a, {"a": 1.0}, {"a": -0.1})
     with pytest.raises(ValueError):
         unc.propagate(lambda a: a, {"a": 1.0}, {"a": 0.1}, dof={"a": 0})
+    with pytest.raises(ValueError, match="not present in values"):
+        unc.propagate(lambda a: a, {"a": 1.0}, {"typo_a": 0.1})
+    with pytest.raises(ValueError, match="not present in values"):
+        unc.propagate(lambda a: a, {"a": 1.0}, {"a": 0.1}, dof={"typo_a": 5})
     with pytest.raises(ValueError):
         unc.propagate(
             lambda a, b: a + b,

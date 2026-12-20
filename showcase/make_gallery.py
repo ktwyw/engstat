@@ -137,7 +137,7 @@ axs[1].set_title("")
 axs[0].set_xlabel("")
 axs[0].set_ylabel(r"Process reading ($z$)")
 axs[1].set_ylabel(r"EWMA statistic ($Z_t$)")
-axs[1].set_xlabel("Sample number")
+axs[1].set_xlabel("Sample number (-)")
 plotting.panel_label(
     axs[0],
     "(a)",
@@ -146,7 +146,7 @@ plotting.panel_label(
 plotting.panel_label(
     axs[1],
     "(b)",
-    f"EWMA chart (lambda = 0.2, steady-state UCL = {ew_chart.ucl[-1]:.3g})",
+    rf"EWMA chart ($\lambda = 0.2$, steady-state UCL = {ew_chart.ucl[-1]:.3g})",
 )
 save_png(fig, "control_charts.png")
 
@@ -154,13 +154,13 @@ save_png(fig, "control_charts.png")
 eff = doe.effects(doe.full_factorial(4), datasets.load("filtration")["rate"])
 fig, (a1, a2) = plotting.figure(1, 2, width=8.2, height=3.6)
 viz.half_normal_plot(eff, ax=a1)
-a1.set_xlabel("Half-normal quantile")
-a1.set_ylabel("Absolute effect, |E| (gal/h)")
+a1.set_xlabel("Half-normal quantile (-)")
+a1.set_ylabel(r"Absolute effect $|E|$ (gal/h)")
 plotting.panel_label(a1, "(a)", "Half-normal plot of effects")
 
 viz.effects_pareto(eff, ax=a2)
-a2.set_xlabel("Absolute effect, |E| (gal/h)")
-a2.set_ylabel("Factorial term")
+a2.set_xlabel(r"Absolute effect $|E|$ (gal/h)")
+a2.set_ylabel("Factorial term (-)")
 a2.margins(x=0.10)
 plotting.panel_label(a2, "(b)", "Lenth Pareto chart")
 save_png(fig, "doe_effects.png")
@@ -220,7 +220,7 @@ for b_rect, cnt in zip(bars, counts_s):
         fontweight="bold",
         color=plotting.COLORS["ink"],
     )
-ax_a.set_xlabel("Verified checks passing")
+ax_a.set_xlabel("Verified checks passing (-)")
 plotting.panel_label(ax_a, "(a)", f"Stratified validation ({total_checks}/{total_checks} pass)")
 
 chw = datasets.read_nist("Chwirut2.dat")
@@ -241,8 +241,8 @@ ax_b.plot(
     label=f"NIST data (n = {x_chw.size})",
 )
 ax_b.plot(xg, ym, "-", color=plotting.COLORS["crimson"], lw=1.7, label="Certified NLS fit")
-ax_b.set_xlabel("Metal distance, x (in)")
-ax_b.set_ylabel("Ultrasonic response, y")
+ax_b.set_xlabel(r"Metal distance $x$ (in)")
+ax_b.set_ylabel(r"Ultrasonic response $y$ (-)")
 ax_b.legend(loc="upper right")
 plotting.panel_label(ax_b, "(b)", "NIST StRD Chwirut2 calibration")
 save_png(fig, "checks_overview.png")
@@ -275,8 +275,8 @@ def draw_clt(i: int) -> None:
     ax.set(
         xlim=(0.0, 4.0),
         ylim=(0.0, 2.45),
-        xlabel=r"Sample mean $\bar{X}_n$ (dimensionless)",
-        ylabel="Probability density",
+        xlabel=r"Sample mean $\bar{X}_n$ (-)",
+        ylabel="Probability density (-)",
         title=f"Central limit theorem (exponential parent): n = {n}",
     )
     ax.legend(loc="upper right")
@@ -304,8 +304,8 @@ def draw_cover(i: int) -> None:
         xlim=(40.0, 60.0),
         ylim=(-1.5, 61.0),
         xlabel="Measured tensile strength (MPa)",
-        ylabel="Replicate experiment index",
-        title=f"95 % Student-t intervals (n = 8): {hits}/{i + 1} cover mu = 50 MPa",
+        ylabel="Replicate experiment index (-)",
+        title=rf"95 % Student-$t$ intervals ($n = 8$): {hits}/{i + 1} cover $\mu = 50\ \mathrm{{MPa}}$",
     )
 
 
@@ -328,7 +328,7 @@ def draw_ewma(frame_idx: int) -> None:
     ax.axvline(40.5, color=plotting.COLORS["muted"], lw=1.0, ls=":")
     ax.axhline(0.0, color=plotting.COLORS["ink"], lw=0.9)
     ax.plot(t, ew_data[:k], "o", color=plotting.COLORS["muted"], ms=3.2, alpha=0.55, label="Observations")
-    ax.plot(t, ew_anim.points[:k], "-", color=plotting.COLORS["cobalt"], lw=1.9, label="EWMA (lambda = 0.2)")
+    ax.plot(t, ew_anim.points[:k], "-", color=plotting.COLORS["cobalt"], lw=1.9, label=r"EWMA ($\lambda = 0.2$)")
     ax.plot(t, ew_anim.ucl[:k], "--", color=plotting.COLORS["crimson"], lw=1.15)
     ax.plot(t, ew_anim.lcl[:k], "--", color=plotting.COLORS["crimson"], lw=1.15)
     sig = [int(j) for j in ew_anim.out_of_control if j < k]
@@ -346,9 +346,9 @@ def draw_ewma(frame_idx: int) -> None:
     ax.set(
         xlim=(0.0, 81.0),
         ylim=(-3.2, 3.6),
-        xlabel="Sample number",
+        xlabel="Sample number (-)",
         ylabel=r"Normalized deviation ($z$)",
-        title="EWMA monitoring: +0.8 sigma mean shift after sample 40",
+        title=r"EWMA monitoring: $+0.8\sigma$ mean shift after sample 40",
     )
     ax.legend(loc="upper left")
 
@@ -379,9 +379,9 @@ def draw_weibull_shape(i: int) -> None:
     ax.set(
         xlim=(0.0, 2.5),
         ylim=(0.0, 4.0),
-        xlabel=r"Normalized life $t / \eta$",
-        ylabel="Dimensionless rate / density",
-        title=f"Weibull shape beta = {b_val:.2f}: {mode}",
+        xlabel=r"Normalized life $t / \eta$ (-)",
+        ylabel="Dimensionless rate / density (-)",
+        title=rf"Weibull shape $\beta = {b_val:.2f}$: {mode}",
     )
     ax.legend(loc="upper right")
 

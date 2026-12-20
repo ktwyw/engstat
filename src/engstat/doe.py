@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import itertools
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy import stats
@@ -24,6 +24,21 @@ from ._common import _reject_bool_complex, as_1d, as_2d, as_int_param, as_real_f
 from .regression import _compute_t_and_p, ols
 
 LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"  # 'I' is skipped: it denotes the identity in defining relations
+
+__all__ = [
+    "EffectsResult",
+    "LETTERS",
+    "ResponseSurface",
+    "box_behnken",
+    "central_composite",
+    "effects",
+    "fractional_factorial",
+    "full_factorial",
+    "interaction_columns",
+    "response_surface",
+    "to_coded",
+    "to_natural",
+]
 
 # Box and Behnken (1960, Technometrics 2(4), 455-475) three-factor block templates for k = 6 (Table 5,
 # 48 factorial runs) and k = 7 (Table 6, 56 factorial runs).
@@ -121,20 +136,36 @@ class EffectsResult:
     pse: float  # Lenth's pseudo standard error
     me: float  # margin of error (individual)
     sme: float  # simultaneous margin of error
+    aliases: dict[str, list[str]] = field(default_factory=dict)
 
     def significant(self, simultaneous: bool = False) -> list[str]:
         limit = self.sme if simultaneous else self.me
         return [k for k, v in self.effects.items() if abs(v) > limit]
 
-    def __str__(self) -> str:
-        rows = sorted(
-            ((k, v, "*" if abs(v) > self.me else "") for k, v in self.effects.items()),
-            key=lambda r: -abs(r[1]),
-        )
+    def summary(self) -> str:
+        has_aliases = any(len(v) > 1 for v in self.aliases.values())
+        if has_aliases:
+            rows = sorted(
+                (
+                    (k, " ".join(self.aliases.get(k, [k])), v, "*" if abs(v) > self.me else "")
+                    for k, v in self.effects.items()
+                ),
+                key=lambda r: -abs(r[2]),
+            )
+            headers = ["effect", "alias chain", "estimate", f"|est| > ME ({self.me:.3g})"]
+        else:
+            rows = sorted(
+                ((k, v, "*" if abs(v) > self.me else "") for k, v in self.effects.items()),
+                key=lambda r: -abs(r[1]),
+            )
+            headers = ["effect", "estimate", f"|est| > ME ({self.me:.3g})"]
         return (
-            table(["effect", "estimate", f"|est| > ME ({self.me:.3g})"], rows)
+            table(headers, rows)
             + f"\nLenth PSE = {self.pse:.4g}, ME = {self.me:.4g}, SME = {self.sme:.4g}"
         )
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _validate_coded_two_level(design: np.ndarray) -> np.ndarray:
@@ -166,10 +197,24 @@ def _validate_coded_two_level(design: np.ndarray) -> np.ndarray:
     return D_clean
 
 
-def effects(design: np.ndarray, y, names=None, alpha: float = 0.05) -> EffectsResult:
+def effects(
+    design: np.ndarray,
+    y,
+    names=None,
+    alpha: float = 0.05,
+    *,
+    factor_names=None,
+) -> EffectsResult:
     """Effect estimates (high mean - low mean) of a coded two-level design, with Lenth's method for
     unreplicated experiments: PSE, margin of error ME, and simultaneous margin of error SME.
+
+    In fractional-factorial designs, aliased contrast columns (identical up to sign on corner runs)
+    are deduplicated onto their lowest-order canonical contrast and recorded in ``aliases`` so that
+    Lenth's ``m``, ``d = m / 3``, ``PSE``, ``ME``, and ``SME`` use only independent contrasts.
     """
+    if names is not None and factor_names is not None:
+        raise ValueError("Pass either names or factor_names, not both.")
+    eff_names = factor_names if names is None else names
     alpha_f = check_alpha(alpha)
     D_clean = _validate_coded_two_level(design)
     y_arr = as_1d(y, "y", min_n=D_clean.shape[0], allow_nan=False)
@@ -177,18 +222,38 @@ def effects(design: np.ndarray, y, names=None, alpha: float = 0.05) -> EffectsRe
     if y_arr.size % n != 0:
         raise ValueError("Length of y must be a multiple of the number of runs (replicates stacked).")
     reps = y_arr.size // n
-    D = np.tile(D_clean, (reps, 1))
 
     y_med = float(np.median(y_arr))
     y_shifted = y_arr - y_med
 
+    is_corner_clean = np.all(np.abs(D_clean) == 1.0, axis=1)
     est: dict[str, float] = {}
-    for name, col in interaction_columns(D, names).items():
+    aliases: dict[str, list[str]] = {}
+    seen_corners: list[tuple[str, np.ndarray]] = []
+
+    for name, col_clean in interaction_columns(D_clean, eff_names).items():
+        col_corners = col_clean[is_corner_clean]
+        # Skip interaction columns aliased with +/-I (non-zero corner sum) or zero norm.
+        if col_corners.size == 0 or abs(float(np.sum(col_corners))) > 0.5:
+            continue
+        matched_key: str | None = None
+        for canon_name, prev_corners in seen_corners:
+            if np.allclose(col_corners, prev_corners):
+                aliases[canon_name].append(f"+{name}")
+                matched_key = canon_name
+                break
+            if np.allclose(col_corners, -prev_corners):
+                aliases[canon_name].append(f"-{name}")
+                matched_key = canon_name
+                break
+        if matched_key is not None:
+            continue
+
+        seen_corners.append((name, col_corners))
+        aliases[name] = [name]
+        col = np.tile(col_clean, reps) if reps > 1 else col_clean
         denom = float(col @ col)
         if denom == 0.0:
-            continue
-        # If a higher-order interaction in a fractional factorial is aliased with +/-I, skip non-contrast column.
-        if abs(float(np.sum(col))) > 0.5:
             continue
         est[name] = float(2.0 * float(col @ y_shifted) / denom)
 
@@ -207,7 +272,7 @@ def effects(design: np.ndarray, y, names=None, alpha: float = 0.05) -> EffectsRe
     me = float(stats.t.isf(alpha_f / 2.0, d)) * pse
     gamma = (1.0 + (1.0 - alpha_f) ** (1.0 / m)) / 2.0
     sme = float(stats.t.ppf(gamma, d)) * pse
-    return EffectsResult(est, float(pse), float(me), float(sme))
+    return EffectsResult(est, float(pse), float(me), float(sme), aliases=aliases)
 
 
 def central_composite(
@@ -317,12 +382,32 @@ class ResponseSurface:
         arr = np.asarray(raw, dtype=float)
         if not np.isfinite(arr).all():
             raise ValueError("X must contain only finite numeric values.")
+        if arr.ndim > 2:
+            raise ValueError(f"X must be a 1D or 2D array, got {arr.ndim}D.")
         X_2d = np.atleast_2d(arr)
+        if X_2d.shape[1] != self.b.size:
+            raise ValueError(
+                f"X must have {self.b.size} columns matching the fitted factors, got {X_2d.shape[1]}."
+            )
         if self._code_transform is not None:
             m, h, coef_u = self._code_transform
             U_new = (X_2d - m[None, :]) / h[None, :]
             return _quadratic_terms(U_new)[0] @ coef_u
         return self.fit.predict(_quadratic_terms(X_2d)[0])
+
+    def summary(self) -> str:
+        pts = ", ".join(f"{v:.4g}" for v in self.stationary_point)
+        eigs = ", ".join(f"{v:.4g}" for v in self.eigenvalues)
+        head = (
+            f"Second-order response surface ({self.nature})\n"
+            f"  stationary point = [{pts}], predicted response = {self.stationary_value:.6g}\n"
+            f"  canonical eigenvalues = [{eigs}]"
+        )
+        fit_summary = self.fit.summary() if hasattr(self.fit, "summary") else str(self.fit)
+        return f"{head}\n\n{fit_summary}"
+
+    def __str__(self) -> str:
+        return self.summary()
 
 
 def _quadratic_terms(X: np.ndarray):
