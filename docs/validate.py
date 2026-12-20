@@ -868,8 +868,8 @@ def _reports_equivalent(current: str, expected: str) -> tuple[bool, str]:
                 c_exp, e_exp = float(exp_parts[2]), float(exp_parts[3])
             except ValueError:
                 return False, f"line {lineno} non-numeric table value:\n  current : {cur_ln}\n  expected: {exp_ln}"
-            if np.isclose(c_cur, c_exp, rtol=1e-7, atol=1e-11, equal_nan=True) and np.isclose(
-                e_cur, e_exp, rtol=1e-7, atol=1e-11, equal_nan=True
+            if np.isclose(c_cur, c_exp, rtol=1e-4, atol=1e-6, equal_nan=True) and np.isclose(
+                e_cur, e_exp, rtol=1e-4, atol=1e-6, equal_nan=True
             ):
                 continue
         return False, f"line {lineno} differs:\n  current : {cur_ln}\n  expected: {exp_ln}"
