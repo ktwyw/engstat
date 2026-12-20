@@ -30,8 +30,10 @@ for sup, (mu, sd) in truth.items():
         rows.append(f"TS-{n:03d},{label},{date},{txt},{unit}")
 rows.insert(12, rows[11])                              # a row entered twice
 rows.insert(50, rows[49])
-header = ["# Tensile test certificates, steel bar S355 grade, three suppliers",
-          "# Minimum specified yield strength: 355 MPa (spec), 1 ksi = 6.894757 MPa",
-          "specimen_id,supplier,test_date,yield_strength,unit"]
+header = [
+    "# [SYNTHETIC TEACHING DATASET] Tensile test certificates, steel bar S355 grade, three suppliers (seed=15)",
+    "# Minimum specified yield strength: 355 MPa (spec), 1 ksi = 6.894757 MPa",
+    "specimen_id,supplier,test_date,yield_strength,unit",
+]
 (OUT / "tensile_tests_messy.csv").write_text("\n".join(header + rows) + "\n", encoding="utf-8")
 print(f"wrote tensile_tests_messy.csv ({len(rows)} data rows)")

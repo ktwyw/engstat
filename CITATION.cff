@@ -1,27 +1,40 @@
 cff-version: 1.2.0
-message: "If you use engstat in your work, please cite it as below."
-title: "engstat: validated engineering statistics in Python"
+message: "If you use engstat or this book in teaching or research, please cite it as below."
+title: "Engineering Statistics in Python — Learning by Computing"
 type: software
 authors:
   - family-names: Wang
     given-names: Yanwei
+    affiliation: "School of Engineering, Nazarbayev University, Astana, Kazakhstan"
     email: wangyanwei@gmail.com
     orcid: "https://orcid.org/0000-0002-8488-9833"
-    website: "https://github.com/ktwyw"
-version: 0.1.0
-date-released: "2026-09-26"
-license: MIT
+    website: "https://research.nu.edu.kz/en/persons/yanwei-wang/"
+version: 1.0.0
+date-released: "2026-12-20"
+license:
+  - MIT
+  - CC-BY-4.0
 repository-code: "https://github.com/ktwyw/engstat"
+url: "https://ktwyw.github.io/engstat/"
 keywords:
   - engineering statistics
   - statistical process control
   - design of experiments
-  - reliability
+  - reliability engineering
+  - Weibull analysis
+  - gauge R&R
+  - calibration
   - measurement uncertainty
+  - GUM
+  - acceptance sampling
 abstract: >-
-  Statistical methods for engineers - tolerance intervals, hypothesis and equivalence tests, power and
-  sample size, regression and calibration, ANOVA, design of experiments, control charts and capability,
-  gauge R&R and attribute agreement, acceptance sampling, non-normal capability, reliability with
-  censoring and measurement uncertainty - validated against NIST certified
-  values (including real measurement data), published tables and statsmodels, with a 19-notebook course,
-  real data files and worked solutions to all exercises.
+  An open textbook of 38 executed Jupyter notebooks (19 chapters and 19 worked-solution tutorials
+  covering 57 exercises) and a validated NumPy/SciPy engineering statistics library (engstat)
+  spanning exact normal tolerance intervals, BCa bootstrap, hypothesis and TOST equivalence tests,
+  power and sample-size planning, SVD-equilibrated regression, inverse calibration (LOD/LOQ and
+  Fieller intervals), Deming regression, ANOVA, factorial/fractional/RSM experimental design,
+  Shewhart/EWMA/CUSUM process control and ARL integral equations, normal and non-normal capability,
+  crossed gauge R&R and attribute agreement, attribute and exact noncentral-t variables acceptance
+  sampling, scale-invariant right-censored Weibull MLE and Kaplan-Meier life analysis, and GUM /
+  JCGM 101 Monte Carlo uncertainty propagation, verified against certified NIST StRD reference
+  measurements, published tables, and statsmodels.

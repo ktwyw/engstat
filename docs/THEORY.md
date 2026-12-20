@@ -1,125 +1,140 @@
-# Methods and references
+# Mathematical Formulations and Algorithms
 
-The formula behind each `engstat` function, with its source. Notation: n sample size, x̄ mean,
-s sample standard deviation (n − 1), t<sub>p,ν</sub> and χ²<sub>p,ν</sub> quantiles.
+This appendix documents the exact statistical definitions, quadrature equations, and numerical safeguards implemented in `src/engstat/`. Throughout, $n$ denotes sample size, $\bar{x}$ the sample mean, $s$ the sample standard deviation with $\nu = n - 1$ degrees of freedom, $\alpha = 1 - \gamma$ the two-sided significance level corresponding to confidence level $\gamma$, and $t_{q,\nu}$, $\chi^2_{q,\nu}$, and $z_q = \Phi^{-1}(q)$ the lower $q$ quantiles of Student's $t$, $\chi^2$, and standard normal distributions.
 
-## Intervals (`describe`)
+---
 
-- **Mean:** x̄ ± t<sub>1−α/2,n−1</sub> s/√n. **Variance:** [(n−1)s²/χ²<sub>1−α/2</sub>, (n−1)s²/χ²<sub>α/2</sub>].
-- **Proportion:** Wilson score interval (recommended); Clopper-Pearson exact (beta quantiles).
-- **Bootstrap:** bias-corrected and accelerated (BCa) percentile interval (Efron & Tibshirani 1993), via `scipy.stats.bootstrap`.
-- **Normal tolerance interval** x̄ ± k s covering a proportion p with confidence γ.
-  One-sided: k = t′<sub>γ</sub>(n−1, z<sub>p</sub>√n)/√n (noncentral t, exact).
-  Two-sided: exact (Odeh & Owen 1980), solving γ = ∫ φ(z; 0, 1/n) P[χ²<sub>n−1</sub> > (n−1) r(z)²/k²] dz,
-  where Φ(z + r) − Φ(z − r) = p. Equivalent to published tables (e.g. Krishnamoorthy & Mathew 2009).
+## 1. Descriptive Statistics, Bootstrap, and Tolerance Intervals (`describe`)
 
-## Tests and planning (`hypothesis`)
+- **Scale-safe centered moments:** To prevent catastrophic cancellation on shifted measurements such as $10^{16} + x_i$ and float64 overflow/underflow across $[10^{-200}, 10^{200}]$, sample moments are evaluated on median-centered, maximum-deviation-scaled residuals $u_i = (x_i - \tilde{x}) / d_{\max}$.
+- **Parametric confidence intervals:**
 
-- **Welch t test:** ν = (v₁ + v₂)² / (v₁²/(n₁−1) + v₂²/(n₂−1)), vᵢ = sᵢ²/nᵢ.
-- **TOST equivalence** (Schuirmann 1987): H₀: Δ ≤ L or Δ ≥ U; p = max of the two one-sided p-values;
-  equivalence at level α ⇔ the (1 − 2α) CI lies inside [L, U].
-- **Power:** exact noncentral t, noncentrality δ√(n/2)/σ (two-sample) or δ√n/σ (one-sample/paired);
-  sample size is the smallest integer n reaching the target (matches R `power.t.test`).
-- **Anderson-Darling:** A² from its definition; p-value from D'Agostino & Stephens (1986), case 3.
-- **Grubbs:** G = max|xᵢ − x̄|/s; critical value from t<sub>α/(2n), n−2</sub>.
+$$\begin{aligned}
+\mathrm{CI}_{1-\alpha}(\mu) &= \bar{x} \pm t_{1-\alpha/2,\nu}\frac{s}{\sqrt{n}}, \\[4pt]
+\mathrm{CI}_{1-\alpha}(\sigma^2) &= \bigl[\nu s^2 / \chi^2_{1-\alpha/2,\nu}, \\[2pt]
+&\quad \nu s^2 / \chi^2_{\alpha/2,\nu}\bigr].
+\end{aligned}$$
 
-## Regression (`regression`)
+- **Binomial proportion intervals:** The default Wilson (1927) score interval solves $(\hat{p} - p)^2 = z_{1-\alpha/2}^2 p(1-p)/n$ in closed form with exact boundary pinning at $k \in \{0, n\}$; the exact Clopper–Pearson (1934) interval uses incomplete-beta quantiles $\mathrm{Beta}(\alpha/2; k, n - k + 1)$ and $\mathrm{Beta}(1 - \alpha/2; k + 1, n - k)$.
+- **BCa bootstrap** (Efron 1987; Efron and Tibshirani 1993): Bias-corrected and accelerated percentiles via jackknife acceleration $\hat{a}$, falling back cleanly to the percentile interval with a `RuntimeWarning` when tied or discrete samples yield zero jackknife variance.
+- **Exact normal tolerance intervals:**
+  - *One-sided* $(p, \gamma)$ tolerance factor via the noncentral $t$ quantile $t^{\prime}_{\gamma}(\nu, \delta)$ with $\nu = n - 1$ and noncentrality $\delta = z_p\sqrt{n}$:
 
-- Least squares by the SVD of X (weighted: √w X), giving b, Cov(b) = s²(XᵀWX)⁻¹ and hat values
-  hᵢ = Σ U²ᵢⱼ. Prediction variance: x₀ᵀCov(b)x₀ (+ s² for a new observation).
-- Studentized residuals rᵢ = eᵢ/(s√(1−hᵢ)); external tᵢ = rᵢ√((n−p−1)/(n−p−rᵢ²));
-  Cook's Dᵢ = rᵢ² hᵢ / (p(1 − hᵢ)); VIF = diagonal of the inverse predictor correlation matrix.
-- **Calibration inverse prediction:** x̂₀ = (ȳ₀ − a)/b,
-  s<sub>x₀</sub> = (s/|b|) √(1/m + 1/n + (ȳ₀ − ȳ)²/(b² S<sub>xx</sub>)) (Miller & Miller, *Statistics and
-  Chemometrics for Analytical Chemistry*). **LOD** = 3.3 s/b, **LOQ** = 10 s/b (ICH Q2).
-- **Nonlinear least squares:** trust-region/Levenberg-Marquardt (`scipy.optimize.curve_fit`);
-  Cov = s²(JᵀJ)⁻¹; bands by the delta method.
-- **Deming regression** with error-variance ratio λ: b = [s<sub>yy</sub> − λs<sub>xx</sub> + √((s<sub>yy</sub> − λs<sub>xx</sub>)² + 4λs<sub>xy</sub>²)]/(2s<sub>xy</sub>);
-  jackknife CIs (Linnet 1990).
+$$k_1(n, p, \gamma) = \frac{1}{\sqrt{n}}\,t^{\prime}_{\gamma}\!\left(n - 1,\; z_p\sqrt{n}\right).$$
 
-## ANOVA and DOE (`anova`, `doe`)
+  - *Two-sided* $(p, \gamma)$ tolerance factor (Odeh and Owen 1980; Krishnamoorthy and Mathew 2009), solving the exact integral equation around Howe's (1969) starting approximation:
 
-- One-way F = MS<sub>between</sub>/MS<sub>within</sub>; Tukey HSD via the studentized range (`scipy.stats.tukey_hsd`).
-- Two-way balanced ANOVA with interaction (fixed effects), F against MS<sub>error</sub>.
-- Two-level effects: effect = 2·mean(contrast × y). **Lenth (1989):** s₀ = 1.5·median|e|,
-  PSE = 1.5·median{|e| : |e| < 2.5s₀}, ME = t<sub>1−α/2, m/3</sub>·PSE, SME = t<sub>γ, m/3</sub>·PSE with γ = (1 + (1−α)^{1/m})/2.
-- Response surface: ŷ = b₀ + xᵀb + xᵀBx; stationary point x<sub>s</sub> = −½B⁻¹b; nature from the
-  eigenvalues of B (all negative: maximum; mixed: saddle; near zero: ridge - a warning is issued).
-- CCD rotatable α = (2<sup>k</sup>)<sup>1/4</sup> (Box & Hunter 1957); Box-Behnken (1960).
+$$\begin{aligned}
+\gamma &= \int_{-\infty}^{\infty} \sqrt{n}\,\phi(\sqrt{n}\,z)\,
+\mathbb{P}\!\left[\chi^2_{n-1} > \frac{(n - 1)\,r(z)^2}{k_2^2}\right]\mathrm{d}z, \\[4pt]
+p &= \Phi\bigl(z + r(z)\bigr) - \Phi\bigl(z - r(z)\bigr).
+\end{aligned}$$
 
-## SPC and capability (`spc`)
+---
 
-- d₂(n) = ∫[1 − Φⁿ(x) − (1 − Φ(x))ⁿ]dx; d₃ from E[W²] by double integration;
-  c₄ = √(2/(n−1)) Γ(n/2)/Γ((n−1)/2). A₂ = 3/(d₂√n), D₃,₄ = 1 ∓ 3d₃/d₂, A₃ = 3/(c₄√n),
-  B₃,₄ = 1 ∓ 3√(1−c₄²)/c₄ (lower factors truncated at 0).
-- **EWMA:** zᵢ = λxᵢ + (1−λ)zᵢ₋₁, limits μ ± Lσ√(λ/(2−λ)·[1 − (1−λ)^{2i}]).
-- **CUSUM:** C⁺ᵢ = max(0, xᵢ − μ − kσ + C⁺ᵢ₋₁), C⁻ similarly; signal when above hσ.
-- Shewhart ARL = 1/P(signal). Western Electric rules 1-4.
-- **Capability:** Cp = (USL − LSL)/6σ<sub>w</sub>, Cpk = min(USL − μ, μ − LSL)/3σ<sub>w</sub>, with σ<sub>w</sub> = MR̄/d₂(2);
-  Pp, Ppk use the overall s. Cp CI exact (χ²); Cpk CI by Bissell (1990):
-  SE = √(1/(9n) + Cpk²/(2(n−1))).
+## 2. Hypothesis Tests, Equivalence, and Power (`hypothesis`)
 
-## Acceptance sampling (`sampling`)
+- **Welch two-sample $t$ test** (Welch 1947; Satterthwaite 1946): With $v_1 = s_1^2 / n_1$ and $v_2 = s_2^2 / n_2$,
 
-- **OC curve** of a single attribute plan $(n, c)$: $P_a(p) = \sum_{k \le c}\binom nk p^k(1-p)^{n-k}$ (binomial,
-  large lots) or the hypergeometric distribution with $D = pN$ defectives in a lot of $N$.
-- **Plan design** from producer's risk $\alpha$ at the AQL and consumer's risk $\beta$ at the LTPD: for each
-  $c$ the smallest $n$ with $P_a(\text{LTPD}) \le \beta$; the first $c$ whose plan also gives
-  $P_a(\text{AQL}) \ge 1 - \alpha$ yields the smallest sample (Montgomery, *Introduction to Statistical
-  Quality Control*, ch. 15; Schilling & Neubauer, *Acceptance Sampling in Quality Control*).
-- **Rectifying inspection:** AOQ $= p\,P_a(p)(N - n)/N$, ATI $= n + (1 - P_a)(N - n)$; AOQL = max AOQ (for a
-  finite lot, over $p = D/N$).
-- **Variables plans** (k-method, one limit): $k = (z_{AQL}z_\beta + z_{LTPD}z_\alpha)/(z_\alpha + z_\beta)$,
-  $n = ((z_\alpha + z_\beta)/(z_{AQL} - z_{LTPD}))^2$, times $(1 + k^2/2)$ when $\sigma$ is estimated (Wallis'
-  approximation). Exact OC with estimated $\sigma$: $P_a = P(T' \ge k\sqrt n)$, $T'$ noncentral $t$ with
-  $n - 1$ degrees of freedom and noncentrality $z_p\sqrt n$. Standardised tables: ISO 2859-1 (attributes),
-  ISO 3951-1 (variables).
+$$\begin{aligned}
+t &= \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{v_1 + v_2}}, \\[4pt]
+\nu &= \frac{(v_1 + v_2)^2}{v_1^2/(n_1 - 1) + v_2^2/(n_2 - 1)}.
+\end{aligned}$$
 
-## Non-normal capability (`spc.capability_nonnormal`)
+- **Two One-Sided Tests (TOST) for equivalence** (Schuirmann 1987): Tests $H_0\colon \Delta \le L \text{ or } \Delta \ge U$ against $H_1\colon L < \Delta < U$ via $t_L = (\hat{\Delta} - L)/\mathrm{SE}$ and $t_U = (U - \hat{\Delta})/\mathrm{SE}$, with overall $p = \max(p_L, p_U)$. Equivalence at level $\alpha = 1 - \gamma$ holds if and only if the $(1 - 2\alpha)$ confidence interval lies strictly inside $(L, U)$.
+- **Exact noncentral $t$ power and sample size:** With signed noncentrality $\delta\sqrt{n}/\sigma$ (for one-sample or paired designs where $\nu = n - 1$ holds) or $\delta\sqrt{n/2}/\sigma$ (for equal $n$ two-sample designs where $\nu = 2n - 2$ holds), directional alternatives `"greater"` and `"less"` integrate the corresponding signed tail of the noncentral $t$ distribution without taking $|\delta|$.
+- **Normality and outlier tests:** Shapiro–Wilk (1965) and case-3 Anderson–Darling $A^2$ (D'Agostino and Stephens 1986) on median-centered standardized residuals; Grubbs (1969) maximum studentized deviation $G = \max_i |x_i - \bar{x}|/s$ with exact Student $t$ critical threshold at $\alpha/(2n)$ and zero-variance protection (giving $G = 0, p = 1$ on constant arrays).
 
-- **Percentile method** (ISO 22514-2; Clements, *Quality Progress* 22 (1989)): replace the normal
-  $\pm 3\sigma$ by the fitted distribution's quantiles at $\Phi(\mp 3)$ (0.135 %, 99.865 %), measured from the
-  median: $P_{pu} = (USL - x_{50})/(x_{99.865} - x_{50})$, $P_{pl} = (x_{50} - LSL)/(x_{50} - x_{0.135})$. The
-  distribution is chosen by AIC among lognormal, Weibull, gamma and normal, or specified.
-- **Box-Cox transformation** (Box & Cox, *JRSS B* 26 (1964)): maximum-likelihood $\lambda$, limits
-  transformed with the same $\lambda$, normal indices on the transformed scale.
+---
 
-## Measurement systems (`msa`)
+## 3. Regression, Calibration, and Deming Estimation (`regression`)
 
-Crossed parts × operators × replicates ANOVA (AIAG MSA, 4th ed.). Variance components:
-σ²<sub>e</sub> = MS<sub>E</sub>, σ²<sub>PO</sub> = (MS<sub>PO</sub> − MS<sub>E</sub>)/r, σ²<sub>O</sub> = (MS<sub>O</sub> − MS<sub>PO</sub>)/(pr),
-σ²<sub>P</sub> = (MS<sub>P</sub> − MS<sub>PO</sub>)/(or); negatives set to 0; interaction pooled when p > 0.25.
-ndc = ⌊1.41 σ<sub>P</sub>/σ<sub>GRR</sub>⌋.
+- **Column-equilibrated SVD weighted least squares:** Given weights $w_i \ge 0$ with $W = \mathrm{diag}(w)$ and $\mathbf X_w = W^{1/2}\mathbf X$, columns are equilibrated by $\mathbf s_c = \lVert\mathbf X_{w,:,j}\rVert_2$ prior to thin SVD $\mathbf X_w\mathbf D^{-1} = \mathbf U\boldsymbol{\Sigma}\mathbf V^{\mathsf{T}}$, preventing artificial rank loss across unit scales $[10^{-200}, 10^{200}]$. Hat leverages are $h_i = \sum_{j=1}^p U_{ij}^2$.
+- **Residual and influence diagnostics** (Cook 1977; Allen 1974; Durbin and Watson 1950):
 
-- **Attribute agreement** (AIAG, *Measurement Systems Analysis*, 4th ed.): percent of parts on which an
-  appraiser's trials agree (within), agree with the standard, and on which all ratings agree (between),
-  with exact Clopper-Pearson intervals; Cohen's kappa (Cohen, *Educ. Psychol. Meas.* 20 (1960)) for an
-  appraiser against the standard, Fleiss' kappa (Fleiss, *Psychol. Bull.* 76 (1971)) for several ratings
-  per part.
+$$\begin{aligned}
+r_i &= \frac{\sqrt{w_i}\,e_i}{s\sqrt{1 - h_i}}, \qquad
+t_i = r_i\sqrt{\frac{\nu - 1}{\nu - r_i^2}} \quad (\nu = n - p > 1), \\[4pt]
+D_i &= \frac{r_i^2}{p}\frac{h_i}{1 - h_i}.
+\end{aligned}$$
 
-## Reliability (`reliability`)
+- **Weighted inverse calibration, LOD/LOQ, and Fieller intervals** (Miller and Miller 2018; ICH Q2 2023; Fieller 1940): Given weighted calibration totals $W_{\mathrm{tot}} = \sum w_i$, $\bar x_w$, $\bar y_w$, $S_{xx,w} = \sum w_i(x_i - \bar x_w)^2$, and $m$ replicate readings of an unknown with mean $\bar y_0$ and weight $w_0$,
 
-- Weibull log-likelihood with right censoring: Σ<sub>failures</sub>[ln β − ln η + (β−1) ln(t/η)] − Σ<sub>all</sub>(t/η)^β,
-  maximised over (ln β, ln η); Wald CIs on the log scale from the observed information.
-  (Wald CIs are slightly liberal for small n: ~94 % coverage at n = 30 for a nominal 95 %.)
-- Rank regression: Benard median ranks (i − 0.3)/(n + 0.4) with Johnson's adjusted ranks for
-  suspensions; regression of ln t on ln(−ln(1 − F)).
-- Kaplan-Meier with Greenwood variance and log-log transformed limits.
-- MTBF (exponential): 2T/χ²<sub>1−α/2, 2r+2</sub> ≤ MTBF ≤ 2T/χ²<sub>α/2, 2r</sub> (time-terminated).
+$$\begin{aligned}
+\hat{x}_0 &= \frac{\bar y_0 - a}{b}, \\[4pt]
+s_{x_0}^2 &= \frac{s^2}{b^2}\left[\frac{1}{w_0 m} + \frac{1}{W_{\mathrm{tot}}}\right. \\[2pt]
+&\quad \left. + \frac{(\bar y_0 - \bar y_w)^2}{b^2 S_{xx,w}}\right], \\[4pt]
+\mathrm{LOD} &= \frac{3.3\,s}{|b|}, \qquad
+\mathrm{LOQ} = \frac{10\,s}{|b|}.
+\end{aligned}$$
 
-## Measurement uncertainty (`uncertainty`)
+  When $g = (t_{1-\alpha/2,\nu}\mathrm{SE}(b)/b)^2$ is non-negligible, `method="fieller"` evaluates the exact quadratic Fieller confidence region (raising or warning when $g \ge 1$ occurs).
+- **Cancellation-free Deming regression** (Deming 1943; Linnet 1990): With error-variance ratio $\lambda = \sigma_{\varepsilon_y}^2 / \sigma_{\varepsilon_x}^2 > 0$, $u = s_{yy} - \lambda s_{xx}$, and $d = \sqrt{u^2 + 4\lambda s_{xy}^2}$,
 
-- **GUM** (JCGM 100:2008): u²(y) = cᵀRc with cᵢ = (∂f/∂xᵢ)u(xᵢ) by central differences and
-  correlation matrix R; **Welch-Satterthwaite** ν<sub>eff</sub> = u⁴(y)/Σ(cᵢu(xᵢ))⁴/νᵢ; k = t<sub>0.975, ν_eff</sub>.
-- **Monte Carlo** (JCGM 101:2008): propagate samples of the input distributions; shortest
-  (7.7.2) or probabilistically symmetric (7.7.1) coverage interval.
+$$\hat{b} = \begin{cases}
+(u + d)/(2 s_{xy}), & u \ge 0, \\[4pt]
+(2\lambda s_{xy})/(-u + d), & u < 0,
+\end{cases}$$
 
-## Key references
+  converging smoothly to the OLS slope $s_{xy}/s_{xx}$ as $\lambda \to \infty$, with delete-1 jackknife standard errors.
 
-AIAG, *Measurement Systems Analysis*, 4th ed. (2010) · Bissell, *J. Quality Technology* 22 (1990) ·
-Box & Draper, *Response Surfaces, Mixtures and Ridge Analyses* (2007) · JCGM 100:2008 (GUM) and
-JCGM 101:2008 · Krishnamoorthy & Mathew, *Statistical Tolerance Regions* (2009) · Lenth,
-*Technometrics* 31 (1989) · Meeker & Escobar, *Statistical Methods for Reliability Data* (1998) ·
-Montgomery, *Design and Analysis of Experiments* and *Introduction to Statistical Quality Control* ·
-NIST/SEMATECH *e-Handbook of Statistical Methods* · NIST Statistical Reference Datasets ·
-Schuirmann, *J. Pharmacokinetics and Biopharmaceutics* 15 (1987).
+---
+
+## 4. ANOVA and Design of Experiments (`anova`, `doe`)
+
+- **One-way and balanced two-way ANOVA:** Sums of squares are evaluated from median-shifted orthogonal contrasts (avoiding `SS_cells - SS_A - SS_B` subtraction cancellation), paired with Tukey–Kramer studentized-range pairwise intervals (Tukey 1949) for arbitrary group sizes $n_i \ge 1$.
+- **Unreplicated two-level factorials and Lenth's method** (Daniel 1959; Lenth 1989): For $m$ orthogonal contrasts $c_j$, initial scale $s_0 = 1.5\mathrm{median}\mathstrut_j \lvert c_j\rvert$ and pseudo standard error $\mathrm{PSE} = 1.5\mathrm{median}\{\lvert c_j\rvert \colon \lvert c_j\rvert < 2.5 s_0\}$ (with $\mathrm{PSE} = 0$ when $s_0 = 0$ holds), margin of error $\mathrm{ME} = t_{1-\alpha/2,m/3}\mathrm{PSE}$, and simultaneous margin $\mathrm{SME} = t_{\gamma_S,m/3}\mathrm{PSE}$ with $\gamma_S = \tfrac{1}{2}[1 + (1 - \alpha)^{1/m}]$.
+- **Response surfaces and canonical analysis** (Box and Hunter 1957; Box and Behnken 1960; Box and Draper 2007): Fits $\hat{y} = \tilde{b}_0 + \tilde{\mathbf{x}}^{\mathsf{T}}\tilde{\mathbf{b}} + \tilde{\mathbf{x}}^{\mathsf{T}}\tilde{\mathbf{B}}\tilde{\mathbf{x}}$ in dimensionless coded coordinates $\tilde{x}_j = (x_j - m_j)/h_j \in [-1, 1]$ so ridge/planar detection and minimum-norm stationary points $\tilde{\mathbf{x}}_s = -\tfrac{1}{2}\tilde{\mathbf{B}}^{+}\tilde{\mathbf{b}}$ remain invariant under physical unit transformations before mapping back to natural coordinates.
+
+---
+
+## 5. Statistical Process Control and Process Capability (`spc`)
+
+- **Exact Gauss–Legendre and asymptotic control-chart constants:** Subgroup range moments $d_2(n)$ and $d_3(n)$ are integrated on quantile-adapted intervals via 128-node Gauss–Legendre quadrature, while bias factor $c_4(n) = \sqrt{2/(n-1)}\Gamma(n/2)/\Gamma((n-1)/2)$ switches at $n \ge 10^4$ to its fourth-order asymptotic expansion so $1 - c_4(n)^2 > 0$ holds to machine precision in $B_3(n)$ and $B_4(n)$.
+- **EWMA and tabular CUSUM charts and Nyström ARL solvers** (Roberts 1959; Page 1954; Lucas and Saccucci 1990):
+
+$$\begin{aligned}
+z_i &= \lambda x_i + (1 - \lambda)z_{i-1}, \qquad
+\mathrm{CL}_i = \mu_0 \pm L\sigma\sqrt{\frac{\lambda}{2 - \lambda}\bigl[1 - (1 - \lambda)^{2i}\bigr]}, \\[4pt]
+C_i^{+} &= \max\bigl(0,\; x_i - \mu_0 - k\sigma + C_{i-1}^{+}\bigr), \qquad
+C_i^{-} = \max\bigl(0,\; \mu_0 - x_i - k\sigma + C_{i-1}^{-}\bigr).
+\end{aligned}$$
+
+  In-control and shifted average run lengths (`arl_ewma`, `arl_cusum`) solve the Fredholm second-kind integral equation $g(u) = 1 + \int K(u, v) g(v)\mathrm{d}v$ via Gauss–Legendre Nyström collocation.
+- **Normal and non-normal capability** (Bissell 1990; Cryer and Ryan 1990; Clements 1989; Box and Cox 1964; ISO 22514-2 2017):
+  - When within-subgroup spread $\hat\sigma_w = \overline{\mathrm{MR}}/d_2(2)$ is estimated from span-2 moving ranges, effective degrees of freedom $\nu_w = 0.62(n - 1)$ calibrate $\chi^2$ intervals for $C_p$ and Bissell's (1990) delta-method standard error for $C_{pk}$:
+
+$$\mathrm{SE}(\hat{C}_{pk}) = \sqrt{\frac{1}{9n} + \frac{\hat{C}_{pk}^2}{2\nu_w}}.$$
+
+  - Non-normal processes are evaluated either via AIC-selected parametric quantiles $(x_{0.00135}, x_{0.50}, x_{0.99865})$ or maximum-likelihood Box–Cox transformation $y^{(\lambda)} = (\exp(\lambda\ln x) - 1)/\lambda$.
+
+---
+
+## 6. Measurement Systems and Acceptance Sampling (`msa`, `sampling`)
+
+- **Crossed Gauge R&R** (AIAG 2010): Two-way parts $\times$ operators random-effects ANOVA with interaction pooling at $p > \alpha_{\mathrm{pool}}$ (default 0.25), non-negative variance clamping, study variation $k_{\mathrm{SV}}\hat{\sigma}$ (with default $k_{\mathrm{SV}} = 6.0$ multiplier), and truncated number of distinct categories $\mathrm{ndc} = \max\bigl(1, \lfloor 1.41\hat\sigma_{\mathrm{part}} / \hat\sigma_{\mathrm{GRR}}\rfloor\bigr)$.
+- **Attribute agreement:** Exact Clopper–Pearson proportions alongside chance-corrected Cohen's $\kappa$ (Cohen 1960) and multi-rater Fleiss' $\kappa$ (Fleiss 1971), returning `nan` when $P_e = 1$.
+- **Attribute and variables acceptance sampling** (Wallis 1947; Schilling and Neubauer 2017; ISO 2859-1; ISO 3951-1):
+  - Single attribute plans $(n, c)$ evaluate exact binomial or finite-lot hypergeometric OC curves (using $D = \lfloor Np + 0.5\rfloor$ defectives) and rectifying AOQ, AOQL, and ATI.
+  - Unknown $\sigma$ variables plans (`sigma_known=False`) refine Wallis' normal seed using exact noncentral $t$ root finding so both $P_a(\mathrm{AQL}) \ge 1 - \alpha$ and $P_a(\mathrm{LTPD}) \le \beta$ hold strictly under $P_a(p) = \mathbb{P}\bigl(T^{\prime}\mathstrut_{n-1,z_{1-p}\sqrt{n}} \ge k\sqrt{n}\bigr)$.
+
+---
+
+## 7. Reliability and Measurement Uncertainty (`reliability`, `uncertainty`)
+
+- **Scale-invariant right-censored Weibull MLE and Fisher covariance** (Weibull 1951; Bénard and Bos-Levenbach 1953; Johnson 1964; Meeker, Escobar and Pascual 2022): Normalizing observed failure and suspension times by $t_{\max} = \max_i t_i$ via $u_i = \ln(t_i / t_{\max}) \le 0$ keeps $\exp(\beta u_i) \in (0, 1]$ free of floating-point overflow across all physical time scales. The profile score equation for $\hat\beta$ with $r$ uncensored failures $F$,
+
+$$\begin{aligned}
+g(\beta) &= \frac{1}{\beta} + \frac{1}{r}\sum_{i \in F} u_i \\[2pt]
+&\quad - \frac{\sum_{i=1}^n u_i e^{\beta u_i}}{\sum_{i=1}^n e^{\beta u_i}} = 0, \\[4pt]
+\hat\eta &= t_{\max}\left(\frac{1}{r}\sum_{i=1}^n e^{\hat\beta u_i}\right)^{1/\hat\beta},
+\end{aligned}$$
+
+  is solved by safeguarded Brent root finding, and confidence intervals for $\beta$, $\eta$, and $B_p$ life $t_p = \eta[-\ln(1 - p/100)]^{1/\beta}$ follow from the analytical $2 \times 2$ observed Fisher information matrix with respect to $(\ln\beta, \ln\eta)$, including the $\mathrm{Cov}(\ln\hat\beta, \ln\hat\eta)$ cross-term.
+- **Kaplan–Meier and exponential MTBF bounds** (Kaplan and Meier 1958; Greenwood 1926): Product-limit survival $\hat{S}(t)$ with log-log Greenwood intervals bounded in $[0, 1]$; $\chi^2$ exponential MTBF limits for Type I tests (having $2r + 2$ lower df, and one-sided $1 - \alpha$ bound $2T/\chi^2_{1-\alpha,2}$ when $r = 0$ holds) and Type II tests (having $2r$ lower df for $r \ge 1$ failures).
+- **GUM first-order propagation and JCGM 101 Monte Carlo** (JCGM 100:2008; JCGM 101:2008): With sensitivity vector $c_i = \partial f / \partial x_i$ computed using scale-adaptive $\epsilon_{\mathrm{mach}}^{1/3}\max(|x_i|, u_i)$ central differences, vector $q_i = c_i u(x_i)$, and symmetric positive-semidefinite correlation matrix $\mathbf{R}$,
+
+$$u_c^2(y) = \mathbf{q}^{\mathsf{T}}\mathbf{R}\mathbf{q}, \qquad
+\nu_{\mathrm{eff}} = \frac{u_c^4(y)}{\sum_{i=1}^m q_i^4 / \nu_i} \quad (\mathbf{R} = \mathbf{I}).$$
+
+  Monte Carlo propagation (`uncertainty.monte_carlo`) propagates $M$ draws directly through nonlinear models and extracts shortest (of span $\lfloor \gamma M + 0.5\rfloor$, JCGM 101 §7.7.2) or probabilistically symmetric (§7.7.1) coverage intervals.

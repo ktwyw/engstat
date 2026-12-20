@@ -1,22 +1,22 @@
 # Changelog
 
-## 0.1.0 - 2026-09-26
+## 1.0.0 (2026-12-20)
 
-First public release.
+Flagship *Learning by Computing* open-textbook, numerical-hardening, visual, bibliographic, and CI release bringing `engstat` to full parity with `engmath`, `engdoe`, `engnumeric`, `numerical-methods-101`, and the *Computational Rheology* series.
 
-- **Library** (`engstat`): descriptive statistics and exact tolerance intervals, hypothesis tests with
-  equivalence testing, power and sample size, regression with calibration and nonlinear fitting, ANOVA,
-  design of experiments, statistical process control and capability, gauge R&R, reliability with
-  censoring, measurement uncertainty (GUM and Monte Carlo), distribution fitting, plotting, and
-  acceptance sampling (attribute and variables plans), non-normal capability, attribute agreement
-  analysis, and `datasets` with bundled data files.
-- **Course**: 19 executed Jupyter notebooks built on engineering questions, each with learning objectives,
-  an "Inside the algorithm" section and exercises including an "Implement it yourself" task.
-- **Solutions**: worked, executed solutions to all 57 exercises.
-- **Data**: real NIST StRD reference measurements (SiRstv, AtmWtAg, Norris, Chwirut2, Longley; public
-  domain) and a deliberately messy tensile-test file for practising data cleaning.
-- **Validation**: 171 checks against NIST certified values (including real measurement data read from the
-  bundled files), published tables, textbook examples, R and statsmodels, exact results and simulations.
-  Testing against NIST's silver data led to a numerical-accuracy improvement in the ANOVA routines (data
-  are shifted before sums of squares are computed).
-- **Interactive toolkit**: a Streamlit app with six engineering calculators.
+- **Numerical, statistical & asymptotic hardening across all 14 `engstat` modules (`src/engstat/`):**
+  - Added strict numeric input validators and joint pairwise `NaN` masking (`_common.as_1d`, `as_paired_1d`, `as_2d`, `as_int_param`, `as_real_float`, `check_conf`, `check_alpha`) rejecting booleans, complex numbers, `NaN`/`inf` corruption, and out-of-domain parameters while preventing specimen misalignment in `t_test_paired`, `wilcoxon_signed_rank`, `tost`, `Calibration`, and `deming`.
+  - **Descriptive statistics, distributions & hypothesis tests (`describe`, `distributions`, `hypothesis`):** median-shifted and max-deviation-scaled sample moments immune to float64 overflow/underflow across $[10^{-200}, 10^{200}]$ and offset cancellation on $10^{16} + x$; dynamic Howe-seeded Odeh–Owen two-sided normal tolerance-factor root finding covering $n = 2$ high-confidence extremes and small $k$; degenerate-jackknife BCa-to-percentile fallback in `bootstrap_ci`; zero-variance protection in `grubbs` (returning $G = 0, p = 1$ on constant data), `t_test_*`, and `tost`; and signed noncentral $t$ tails in `power_t` and `sample_size_t`.
+  - **Regression, calibration, ANOVA & DOE (`regression`, `anova`, `doe`):** column- and response-equilibrated SVD weighted least squares (`LinearFit`, `polynomial` with centered binomial back-transformation); high-leverage (as $h_i \to 1$ approaches unity) and `df_resid <= 1` guards in studentized residuals and Cook's distance; weighted inverse `Calibration` supporting negative slopes (`|b|` in `lod`/`loq`), automatic replicate inference, and exact Fieller confidence intervals; weighted $R^2$ and singular-covariance diagnostics in `nonlinear`; cancellation-free Deming slope converging smoothly to OLS at $\lambda = 10^{20}$; direct orthogonal interaction sums of squares in `anova.two_way` and general $n_i$ Tukey–Kramer intervals in `anova.one_way`; Box–Behnken (1960) BIBD designs for $k = 6, 7$, center-point-safe `doe.effects` with $s_0 = 0$ Lenth guard, and dimensionless coded `doe.response_surface` ridge/optimum classification invariant to physical units.
+  - **SPC, MSA, acceptance sampling, reliability & uncertainty (`spc`, `msa`, `sampling`, `reliability`, `uncertainty`):** 128-node quantile-adapted Gauss–Legendre `d2`/`d3` (~1.2 ms) and fourth-order asymptotic `c4` preventing large $n$ `B3`/`B4` cancellation; Phase II chart targets, `p`/`np` upper limit clamping, downward CUSUM `out_of_control` detection, fixed Western Electric Rule 2 & 3 windows, Lucas–Saccucci Nyström Fredholm `arl_ewma` and `arl_cusum` solvers, Cryer–Ryan moving-range effective degrees of freedom $\nu_w = 0.62(n - 1)$ and one-sided spec support in `capability`, and `scipy.special.boxcox` continuity in `capability_nonnormal`; AIAG `ndc` zero-GRR/zero-part guards and $P_e = 1$ `nan` handling in `msa`; exact noncentral $t$ unknown $\sigma$ `design_variables` and consistent finite-lot `aoq`/`aoql` in `sampling`; scale-normalized 1D profile-MLE (`brentq`) right-censored `weibull_fit` with analytical $2 \times 2$ observed Fisher covariance and `b_life_ci`, deterministic failure-before-suspension tie breaking, and exact zero-failure one-sided Type I `mtbf_ci` bounds in `reliability`; and PSD correlation validation, sub-picoscale scale-adaptive step sizes, correlated Welch–Satterthwaite safeguards, and JCGM 101 §7.7.2 rounding in `uncertainty`.
+- **Lazy-loaded publication plotting, 200-DPI gallery & 130-DPI animations (`src/engstat/plotting.py`, `viz.py`, `showcase/make_gallery.py`):**
+  - Added lazy-loaded `engstat.plotting` (`Josey et al., Nature 636, 635–639, 2024` 14-stop diverging palette, boxed 4-spine inward-tick axes, `figure`, `panel_label`, `slope_triangle`), regenerated all 6 gallery PNGs (including `checks_overview.png`) at 200 DPI and all 4 teaching GIFs (`ewma.gif`, `ci_coverage.gif`, `clt.gif`, `weibull_shapes.gif`) at 130 DPI with pure-white `#ffffff` background pinning.
+- **38 self-verifying 180-DPI notebooks & MyST / Jupyter Book 2 site (`myst.yml`, `notebooks/`, `solutions/`, `docs/`):**
+  - Upgraded all 19 chapter notebooks to the six-part *Learning by Computing* blueprint (`>= 2` 180-DPI publication figures, `"How to Read Figure"` guides, `"Inside the Algorithm"` + `"Statistical and Numerical Watch-Outs"`, `<details>` self-check Q&A cards, quantitative `assert` checks, Colab badges, and `importlib.util.find_spec` standalone bootstrap) and all 19 worked-solution notebooks (`57` exercises with mathematical strategy notes, quantitative `assert` checks, and `>= 1` diagnostic figure per notebook).
+  - Authored `myst.yml` (43-page MyST book), `docs/intro.md`, `docs/notation.md`, clean LaTeX `docs/THEORY.md`, 73-entry DOI/ISBN-verified `docs/references.md` (correcting Bissell 1990 to *Applied Statistics* **39**, 331–340), `DATA_LICENSE.md`, and expanded `docs/validate.py` / `docs/VALIDATION.md` to **197/197** deterministic checks (`--check` enforced in CI alongside a minimal NumPy/SciPy wheel isolation job).
+
+## 0.1.0 (2026-09-26)
+
+Initial draft repository:
+
+- Core `engstat` modules (`describe`, `hypothesis`, `regression`, `anova`, `doe`, `spc`, `msa`, `sampling`, `reliability`, `uncertainty`, `distributions`, `datasets`, `viz`), bundled NIST StRD data files, 19 draft notebooks and solutions, and Streamlit showcase app.

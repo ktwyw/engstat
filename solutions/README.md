@@ -1,21 +1,15 @@
-# Worked solutions
+# Worked Solutions (`solutions/`)
 
-One notebook per course notebook, with a worked solution and a discussion for every exercise (57 in
-total). The exercise texts are pulled automatically from `../notebooks/build_notebooks.py`, so questions
-and solutions always match.
+Nineteen executed 180-DPI worked-solution notebooks covering all **57 graded exercises** (`3` per chapter: `[Verify]`, `[Diagnose]`, and `[Extend — Implement It Yourself]`). Exercise prompts are imported directly from [`../notebooks/_exercises.py`](../notebooks/_exercises.py) so chapter exercises and worked solutions stay synchronized 1-to-1.
 
-**Try each exercise yourself first.** The learning happens in the attempt; read the solution afterwards
-to compare approaches. Most exercises have more than one correct solution.
+Every worked exercise states its **Mathematical Strategy** before code, verifies its calculation programmatically via non-vacuous `assert` checks, includes diagnostic visualization at 180 DPI, and concludes with an **Engineering Interpretation**.
 
-Many solutions go beyond a single number: they check the answer independently (a second method, a
-simulation, the library) and discuss what the result means for engineering practice.
+**Attempt each exercise independently before reading its worked solution.**
 
-To regenerate and execute the solution notebooks:
+## Rebuilding and Checking Synchronization
 
 ```bash
-python solutions/build_solutions.py            # all
-python solutions/build_solutions.py 05 12      # selected notebooks
+python solutions/build_solutions.py            # rebuild and execute all 19 solution notebooks
+python solutions/build_solutions.py 05 12      # rebuild selected solution notebooks
+python solutions/build_solutions.py --check    # verify stored .ipynb files match generator sources
 ```
-
-*For instructors:* if you use the exercises for assessed work, you may prefer to keep the solutions in a
-private copy of the repository.

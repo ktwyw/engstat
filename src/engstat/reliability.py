@@ -1,4 +1,4 @@
-"""Reliability and life data: Weibull analysis with censoring, Kaplan-Meier, exponential MTBF.
+"""Reliability and life data: Weibull analysis with censoring, Kaplan-Meier, and exponential MTBF.
 
 >>> from engstat import reliability as rel
 >>> rel.median_ranks(4).round(4).tolist()
@@ -10,38 +10,58 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import optimize, stats
+from scipy import optimize, special, stats
 
-from ._common import as_1d, check_conf
+from ._common import as_1d, as_int_param, as_real_float, check_conf
+
+
+def _as_failed_mask(failed, n: int) -> np.ndarray:
+    if failed is None:
+        return np.ones(n, dtype=bool)
+    raw = np.asarray(failed)
+    if raw.ndim != 1 or raw.size != n:
+        raise ValueError(f"failed must be a 1D sequence of length {n}, got shape {raw.shape}.")
+    if np.issubdtype(raw.dtype, np.bool_):
+        return raw.astype(bool, copy=True)
+    if np.iscomplexobj(raw):
+        raise TypeError("failed must contain boolean or 0/1 values, not complex.")
+    arr = np.asarray(raw, dtype=float)
+    if not np.isfinite(arr).all() or not np.all((arr == 0.0) | (arr == 1.0)):
+        raise ValueError("failed must contain only boolean or 0/1 values.")
+    return arr.astype(bool)
 
 
 def median_ranks(n: int) -> np.ndarray:
-    """Benard's approximation to median ranks, (i - 0.3) / (n + 0.4)."""
-    i = np.arange(1, n + 1)
-    return (i - 0.3) / (n + 0.4)
+    """Benard's approximation to median ranks: ``(i - 0.3) / (n + 0.4)``."""
+    n_i = as_int_param(n, "n", min_val=1)
+    i = np.arange(1, n_i + 1, dtype=float)
+    return (i - 0.3) / (n_i + 0.4)
 
 
 def adjusted_ranks(times, failed=None) -> tuple[np.ndarray, np.ndarray]:
-    """Failure times and their plotting positions F, using Johnson's adjusted ranks for suspensions
-    and Benard's median-rank formula. Returns (failure_times, F), sorted by time."""
-    t = as_1d(times, "times", 1)
-    f = np.ones(t.size, bool) if failed is None else np.asarray(failed, bool).ravel()
-    order = np.argsort(t, kind="stable")
+    """Failure times and their plotting positions ``F`` using Johnson's adjusted ranks for suspensions
+    and Benard's median-rank formula. Ties between failures and suspensions place failures first.
+    """
+    t = as_1d(times, "times", min_n=1, allow_nan=False)
+    if np.any(t < 0.0):
+        raise ValueError("times must be non-negative.")
+    f = _as_failed_mask(failed, t.size)
+    order = np.lexsort((~f, t))
     ts, fs = t[order], f[order]
     n = t.size
     out_t, out_r, prev = [], [], 0.0
     for i, (ti, fi) in enumerate(zip(ts, fs)):
         if fi:
-            prev += (n + 1 - prev) / (1 + (n - i))  # (n + 1 - previous rank) / (1 + items remaining)
+            prev += (n + 1.0 - prev) / (1.0 + (n - i))
             out_t.append(ti)
             out_r.append(prev)
-    r = np.array(out_r)
-    return np.array(out_t), (r - 0.3) / (n + 0.4)
+    r = np.asarray(out_r, dtype=float)
+    return np.asarray(out_t, dtype=float), (r - 0.3) / (n + 0.4)
 
 
 @dataclass
 class WeibullFit:
-    """Two-parameter Weibull: R(t) = exp(-(t/eta)^beta)."""
+    """Two-parameter Weibull fit: ``R(t) = exp(-(t / eta) ** beta)``."""
 
     beta: float
     eta: float
@@ -50,86 +70,159 @@ class WeibullFit:
     eta_ci: tuple[float, float] | None = None
     n_failures: int = 0
     n_censored: int = 0
+    cov_log: np.ndarray | None = None
 
     def reliability(self, t):
         return np.exp(-((np.asarray(t, dtype=float) / self.eta) ** self.beta))
 
     def cdf(self, t):
-        return 1 - self.reliability(t)
+        return 1.0 - self.reliability(t)
 
     def hazard(self, t):
-        t = np.asarray(t, dtype=float)
-        return self.beta / self.eta * (t / self.eta) ** (self.beta - 1)
+        t_arr = np.asarray(t, dtype=float)
+        return self.beta / self.eta * (t_arr / self.eta) ** (self.beta - 1.0)
 
     def b_life(self, percent: float = 10.0) -> float:
-        """Time by which ``percent`` % of units have failed (B10 life for 10)."""
-        return float(self.eta * (-np.log(1 - percent / 100)) ** (1 / self.beta))
+        """Time by which ``percent`` % of units have failed (for example, ``B10`` life at ``10.0``)."""
+        p = as_real_float(percent, "percent")
+        if not 0.0 < p < 100.0:
+            raise ValueError("percent must be strictly between 0 and 100.")
+        return float(self.eta * (-np.log1p(-p / 100.0)) ** (1.0 / self.beta))
+
+    def b_life_ci(self, percent: float = 10.0, conf: float = 0.95) -> tuple[float, float]:
+        """Two-sided Wald confidence interval for ``B_p`` life on the log-time scale using the full
+        ``2 x 2`` covariance matrix of ``(ln beta, ln eta)``.
+        """
+        c_level = check_conf(conf)
+        bp = self.b_life(percent)
+        if self.cov_log is None:
+            raise ValueError("b_life_ci requires a log-parameter covariance matrix (fit with method='mle').")
+        cov = np.asarray(self.cov_log, dtype=float)
+        c = float(np.log(-np.log1p(-float(percent) / 100.0)))
+        grad = np.array([-c / self.beta, 1.0], dtype=float)
+        var_log = max(0.0, float(grad @ cov @ grad))
+        se_log = float(np.sqrt(var_log))
+        z = float(stats.norm.ppf(0.5 + 0.5 * c_level))
+        with np.errstate(over="ignore"):
+            lo = float(bp * np.exp(-z * se_log))
+            hi = float(bp * np.exp(z * se_log))
+        return lo, hi
 
     @property
     def mean_life(self) -> float:
-        from scipy.special import gamma
-
-        return float(self.eta * gamma(1 + 1 / self.beta))
+        return float(self.eta * special.gamma(1.0 + 1.0 / self.beta))
 
     def __str__(self) -> str:
         ci_b = f" [{self.beta_ci[0]:.4g}, {self.beta_ci[1]:.4g}]" if self.beta_ci else ""
         ci_e = f" [{self.eta_ci[0]:.4g}, {self.eta_ci[1]:.4g}]" if self.eta_ci else ""
-        mode = ("infant mortality (beta < 1)" if self.beta < 0.95 else
-                "random failures (beta ~ 1)" if self.beta <= 1.05 else "wear-out (beta > 1)")
-        return (f"Weibull ({self.method}), {self.n_failures} failures, {self.n_censored} suspensions\n"
-                f"  shape beta = {self.beta:.4g}{ci_b}  -> {mode}\n  scale eta  = {self.eta:.4g}{ci_e}\n"
-                f"  B10 life = {self.b_life(10):.4g}, mean life = {self.mean_life:.4g}")
+        mode = (
+            "infant mortality (beta < 1)"
+            if self.beta < 0.95
+            else "random failures (beta ~ 1)"
+            if self.beta <= 1.05
+            else "wear-out (beta > 1)"
+        )
+        return (
+            f"Weibull ({self.method}), {self.n_failures} failures, {self.n_censored} suspensions\n"
+            f"  shape beta = {self.beta:.4g}{ci_b}  -> {mode}\n"
+            f"  scale eta  = {self.eta:.4g}{ci_e}\n"
+            f"  B10 life = {self.b_life(10):.4g}, mean life = {self.mean_life:.4g}"
+        )
 
 
 def weibull_fit(times, failed=None, method: str = "mle", conf: float = 0.95) -> WeibullFit:
-    """Fit a Weibull distribution to failure times with optional right censoring.
+    """Fit a two-parameter Weibull distribution to positive life data with optional right censoring.
 
-    ``failed`` is a boolean array (True = failure, False = suspension/censored); default all failures.
-    method='mle' (maximum likelihood, with likelihood-based Wald CIs on log scale) or
-    'rank_regression' (median-rank regression of x on y, the classical Weibull-paper method)."""
-    t = as_1d(times, "times", 2)
-    f = np.ones(t.size, bool) if failed is None else np.asarray(failed, bool).ravel()
-    if f.sum() < 2:
-        raise ValueError("Need at least two failures.")
-    if np.any(t <= 0):
+    ``failed`` is a boolean or 0/1 array (``True`` = failure, ``False`` = right-censored suspension).
+    ``method='mle'`` solves the scale-normalized 1D profile score equation via ``brentq`` and forms
+    exact analytical observed Fisher information intervals on ``(ln beta, ln eta)``.
+    ``method='rank_regression'`` regresses ``ln t`` on ``ln(-ln(1 - F))`` using Johnson's adjusted ranks.
+    """
+    c_level = check_conf(conf)
+    t = as_1d(times, "times", min_n=2, allow_nan=False)
+    if np.any(t <= 0.0):
         raise ValueError("Times must be positive.")
+    f = _as_failed_mask(failed, t.size)
+    r = int(f.sum())
+    if r < 2:
+        raise ValueError("Need at least two failures.")
+
     if method == "rank_regression":
         tt, F = adjusted_ranks(t, f)
-        x, y = np.log(tt), np.log(-np.log(1 - F))
-        slope, intercept = np.polyfit(y, x, 1)  # regress x on y (rank regression on X)
-        beta = 1 / slope
+        if np.ptp(tt) <= 0.0:
+            raise ValueError("Rank regression requires at least two distinct failure times.")
+        x, y = np.log(tt), np.log(-np.log1p(-F))
+        slope, intercept = np.polyfit(y, x, 1)
+        beta = float(1.0 / slope)
         eta = float(np.exp(intercept))
-        return WeibullFit(float(beta), eta, "rank regression", n_failures=int(f.sum()), n_censored=int((~f).sum()))
+        return WeibullFit(beta, eta, "rank regression", n_failures=r, n_censored=int((~f).sum()))
+
     if method != "mle":
         raise ValueError("method must be 'mle' or 'rank_regression'.")
-    logt = np.log(t)
 
-    def negll(params):  # parameters on log scale keep beta and eta positive
-        lb, le = params
-        b, e = np.exp(lb), np.exp(le)
-        z = (t / e) ** b
-        return -(np.sum(f * (np.log(b) - np.log(e) + (b - 1) * (logt - np.log(e)))) - np.sum(z))
+    tmax = float(np.max(t))
+    u = np.log(t / tmax)
+    uf_mean = float(np.mean(u[f]))
+    if uf_mean >= 0.0:
+        raise ValueError(
+            "Weibull MLE is degenerate when all failures occur at the maximum observed time with zero spread."
+        )
 
-    b0 = 1.2 / np.std(logt[f]) if np.std(logt[f]) > 0 else 1.0
-    start = np.array([np.log(b0), np.log(np.mean(t))])
-    res = optimize.minimize(negll, start, method="Nelder-Mead", options={"xatol": 1e-10, "fatol": 1e-12,
-                                                                         "maxiter": 5000})
-    res = optimize.minimize(negll, res.x, method="BFGS")
-    lb, le = res.x
-    # observed information on the log scale by finite differences
-    h = 1e-4
-    H = np.empty((2, 2))
-    for i in range(2):
-        for j in range(2):
-            e_i, e_j = np.eye(2)[i] * h, np.eye(2)[j] * h
-            H[i, j] = (negll(res.x + e_i + e_j) - negll(res.x + e_i - e_j) - negll(res.x - e_i + e_j)
-                       + negll(res.x - e_i - e_j)) / (4 * h * h)
-    cov = np.linalg.inv(H)
-    z = stats.norm.ppf(0.5 + check_conf(conf) / 2)
-    sb, se_ = np.sqrt(np.diag(cov))
-    return WeibullFit(float(np.exp(lb)), float(np.exp(le)), "maximum likelihood",
-                      (float(np.exp(lb - z * sb)), float(np.exp(lb + z * sb))),
-                      (float(np.exp(le - z * se_)), float(np.exp(le + z * se_))), int(f.sum()), int((~f).sum()))
+    def profile_score(b_val: float) -> float:
+        w = np.exp(b_val * u)
+        s0 = float(np.sum(w))
+        s1 = float(np.dot(u, w))
+        return 1.0 / b_val + uf_mean - s1 / s0
+
+    sd_uf = float(np.std(u[f]))
+    b_seed = 1.2 / sd_uf if sd_uf > 0.0 else 1.0
+    lo_b = hi_b = max(b_seed, 1e-6)
+    for _ in range(200):
+        if profile_score(lo_b) > 0.0:
+            break
+        lo_b *= 0.5
+    else:
+        raise RuntimeError("Failed to bracket lower Weibull shape parameter.")
+    for _ in range(200):
+        if profile_score(hi_b) < 0.0:
+            break
+        hi_b *= 2.0
+    else:
+        raise RuntimeError("Failed to bracket upper Weibull shape parameter.")
+
+    beta = float(optimize.brentq(profile_score, lo_b, hi_b, xtol=1e-14, rtol=1e-14, maxiter=200))
+    w = np.exp(beta * u)
+    s0 = float(np.sum(w))
+    log_s0_over_r = float(np.log(s0 / r))
+    log_eta_tilde = log_s0_over_r / beta
+    with np.errstate(over="ignore"):
+        eta = float(tmax * np.exp(log_eta_tilde))
+
+    p = w / s0
+    bv = beta * u - log_s0_over_r
+    i11 = r * (1.0 + float(np.dot(bv * bv, p)))
+    i12 = -r * beta * float(np.dot(bv, p))
+    i22 = r * beta * beta
+    det = i11 * i22 - i12 * i12
+    cov_log = np.array([[i22, -i12], [-i12, i11]], dtype=float) / det
+
+    z = float(stats.norm.ppf(0.5 + 0.5 * c_level))
+    sb = float(np.sqrt(cov_log[0, 0]))
+    se = float(np.sqrt(cov_log[1, 1]))
+    with np.errstate(over="ignore"):
+        beta_ci = (float(beta * np.exp(-z * sb)), float(beta * np.exp(z * sb)))
+        eta_ci = (float(eta * np.exp(-z * se)), float(eta * np.exp(z * se)))
+
+    return WeibullFit(
+        beta,
+        eta,
+        "maximum likelihood",
+        beta_ci,
+        eta_ci,
+        n_failures=r,
+        n_censored=int((~f).sum()),
+        cov_log=cov_log,
+    )
 
 
 @dataclass
@@ -142,37 +235,72 @@ class KaplanMeier:
 
 
 def kaplan_meier(times, failed=None, conf: float = 0.95) -> KaplanMeier:
-    """Kaplan-Meier survival estimate with Greenwood confidence limits (log-log transformed)."""
-    t = as_1d(times, "times", 1)
-    f = np.ones(t.size, bool) if failed is None else np.asarray(failed, bool).ravel()
+    """Kaplan-Meier survival estimate with log-log transformed Greenwood confidence limits."""
+    c_level = check_conf(conf)
+    t = as_1d(times, "times", min_n=1, allow_nan=False)
+    if np.any(t < 0.0):
+        raise ValueError("times must be non-negative.")
+    f = _as_failed_mask(failed, t.size)
     uniq = np.unique(t[f])
     s, var_sum = 1.0, 0.0
-    z = stats.norm.ppf(0.5 + check_conf(conf) / 2)
+    z = float(stats.norm.ppf(0.5 + 0.5 * c_level))
     out_t, out_s, lo, hi, risk = [], [], [], [], []
     for u in uniq:
-        n_risk = np.sum(t >= u)
-        d = np.sum((t == u) & f)
-        s *= 1 - d / n_risk
+        n_risk = int(np.sum(t >= u))
+        d = int(np.sum((t == u) & f))
+        s *= 1.0 - d / n_risk
         if n_risk > d:
             var_sum += d / (n_risk * (n_risk - d))
-        out_t.append(u)
-        out_s.append(s)
+        out_t.append(float(u))
+        out_s.append(float(s))
         risk.append(n_risk)
-        if 0 < s < 1:
+        if 0.0 < s < 1.0:
             se = np.sqrt(var_sum) / abs(np.log(s))
-            lo.append(s ** np.exp(z * se))
-            hi.append(s ** np.exp(-z * se))
+            lo.append(float(s ** np.exp(z * se)))
+            hi.append(float(s ** np.exp(-z * se)))
+        elif s <= 0.0:
+            lo.append(0.0)
+            hi.append(float("nan"))
         else:
-            lo.append(s)
-            hi.append(s)
-    return KaplanMeier(np.array(out_t), np.array(out_s), np.array(lo), np.array(hi), np.array(risk))
+            lo.append(1.0)
+            hi.append(1.0)
+    return KaplanMeier(
+        np.asarray(out_t, dtype=float),
+        np.asarray(out_s, dtype=float),
+        np.asarray(lo, dtype=float),
+        np.asarray(hi, dtype=float),
+        np.asarray(risk, dtype=int),
+    )
 
 
-def mtbf_ci(total_time: float, failures: int, conf: float = 0.95, time_terminated: bool = True) -> tuple:
-    """Exponential (constant failure rate) MTBF estimate and two-sided chi-square confidence interval."""
-    alpha = 1 - check_conf(conf)
-    mtbf = total_time / failures if failures else np.inf
-    df_low = 2 * failures + 2 if time_terminated else 2 * failures
-    lo = 2 * total_time / stats.chi2.ppf(1 - alpha / 2, df_low)
-    hi = 2 * total_time / stats.chi2.ppf(alpha / 2, 2 * failures) if failures else np.inf
+def mtbf_ci(
+    total_time: float,
+    failures: int,
+    conf: float = 0.95,
+    time_terminated: bool = True,
+) -> tuple[float, tuple[float, float]]:
+    """Exponential (constant failure rate) MTBF estimate and chi-square confidence interval.
+
+    For ``failures >= 1``, returns the two-sided ``conf`` interval (Type I when ``time_terminated=True``,
+    Type II when ``time_terminated=False``). For ``failures == 0`` with ``time_terminated=True``, returns
+    ``(inf, (lower_one_sided, inf))`` at confidence level ``conf``; ``failures == 0`` is invalid for a
+    failure-terminated test.
+    """
+    if not isinstance(time_terminated, (bool, np.bool_)):
+        raise TypeError("time_terminated must be a boolean.")
+    tt = as_real_float(total_time, "total_time")
+    if tt <= 0.0:
+        raise ValueError("total_time must be positive.")
+    r = as_int_param(failures, "failures", min_val=0)
+    c_level = check_conf(conf)
+    if not time_terminated and r < 1:
+        raise ValueError("Failure-terminated test (time_terminated=False) requires failures >= 1.")
+    if r == 0:
+        lo = float(2.0 * tt / stats.chi2.ppf(c_level, 2))
+        return float("inf"), (lo, float("inf"))
+    alpha = 1.0 - c_level
+    mtbf = float(tt / r)
+    df_low = 2 * r + 2 if time_terminated else 2 * r
+    lo = float(2.0 * tt / stats.chi2.ppf(1.0 - 0.5 * alpha, df_low))
+    hi = float(2.0 * tt / stats.chi2.ppf(0.5 * alpha, 2 * r))
     return mtbf, (lo, hi)

@@ -1,4 +1,4 @@
-# Tensile test certificates, steel bar S355 grade, three suppliers
+# [SYNTHETIC TEACHING DATASET] Tensile test certificates, steel bar S355 grade, three suppliers (seed=15)
 # Minimum specified yield strength: 355 MPa (spec), 1 ksi = 6.894757 MPa
 specimen_id,supplier,test_date,yield_strength,unit
 TS-001,Supplier A,2026-03-01,370.6,MPa

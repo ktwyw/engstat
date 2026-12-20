@@ -1,8 +1,8 @@
-"""Statistical process control: control charts, run rules, and process capability.
+"""Statistical process control: control charts, run rules, average run lengths, and process capability.
 
-Control-chart constants (d2, d3, c4 and the A, B, D factors) are COMPUTED from their
-definitions (range and standard-deviation distributions of normal samples), not copied from
-tables; they reproduce the tabulated values.
+Control-chart constants (d2, d3, c4 and the A, B, D factors) are computed directly from their
+definitions (range and standard-deviation distributions of normal samples) via 128-node
+Gauss-Legendre quadrature and exact gamma / asymptotic expansions, rather than copied from tables.
 
 >>> from engstat import spc
 >>> round(spc.d2(5), 3), round(spc.c4(5), 4), round(spc.A2(5), 3)
@@ -11,73 +11,123 @@ tables; they reproduce the tabulated values.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from functools import cache
 
 import numpy as np
-from scipy import integrate, special, stats
+from scipy import special, stats
 
-from ._common import as_1d, check_conf
+from ._common import _reject_bool_complex, as_1d, as_2d, as_int_param, as_real_float, check_conf
+
+_GL128_T, _GL128_W = special.roots_legendre(128)
 
 
 # ---------------------------------------------------------------------------- constants
 @cache
-def d2(n: int) -> float:
-    """Mean of the range of n standard-normal values: integral of 1 - Phi^n - (1 - Phi)^n."""
-    if n < 2:
-        raise ValueError("n must be >= 2")
-    f = lambda x: 1 - stats.norm.cdf(x) ** n - stats.norm.sf(x) ** n  # noqa: E731
-    return float(integrate.quad(f, -np.inf, np.inf)[0])
+def _d2_cached(n: int) -> float:
+    p_tail = max(1e-300, 1e-15 / n)
+    a = float(stats.norm.ppf(p_tail))
+    b = float(stats.norm.isf(p_tail))
+    x = 0.5 * (b - a) * _GL128_T + 0.5 * (b + a)
+    wx = 0.5 * (b - a) * _GL128_W
+    lp = special.log_ndtr(x)
+    lq = special.log_ndtr(-x)
+    integrand = -np.expm1(n * lp) - np.exp(n * lq)
+    return float(np.dot(wx, integrand))
 
 
 @cache
+def _d3_cached(n: int) -> float:
+    p_tail = max(1e-300, 1e-15 / n)
+    a = float(stats.norm.ppf(p_tail))
+    b = float(stats.norm.isf(p_tail))
+    x = 0.5 * (b - a) * _GL128_T + 0.5 * (b + a)
+    wx = 0.5 * (b - a) * _GL128_W
+    half = 0.5 * (b - x)[:, None]
+    mid = 0.5 * (b + x)[:, None]
+    y = half * _GL128_T[None, :] + mid
+    wy = half * _GL128_W[None, :]
+    lp_y = special.log_ndtr(y)
+    lq_x = special.log_ndtr(-x)[:, None]
+    fx = special.ndtr(x)[:, None]
+    fy = special.ndtr(y)
+    sx = special.ndtr(-x)[:, None]
+    sy = special.ndtr(-y)
+    diff = np.where(x[:, None] > 0.0, np.maximum(0.0, sx - sy), np.maximum(0.0, fy - fx))
+    integrand = -np.expm1(n * lp_y) - np.exp(n * lq_x) + diff**n
+    ew2 = 2.0 * float(np.dot(wx, np.sum(wy * integrand, axis=1)))
+    d2_n = _d2_cached(n)
+    return float(np.sqrt(max(0.0, ew2 - d2_n * d2_n)))
+
+
+def _c4_and_one_minus_sq(n: int) -> tuple[float, float]:
+    """Return ``(c4(n), 1 - c4(n)**2)`` without catastrophic cancellation for arbitrarily large ``n``."""
+    if n >= 10_000:
+        inv = 1.0 / n
+        delta = inv * (0.25 + inv * (7.0 / 32.0 + inv * (19.0 / 128.0 - inv * (25.0 / 2048.0))))
+        c = 1.0 - delta
+    else:
+        c = float(np.sqrt(2.0 / (n - 1)) * np.exp(special.gammaln(0.5 * n) - special.gammaln(0.5 * (n - 1))))
+        delta = max(0.0, 1.0 - c)
+    return c, delta * (2.0 - delta)
+
+
+def d2(n: int) -> float:
+    """Mean of the range of ``n`` standard-normal values: integral of ``1 - Phi^n - (1 - Phi)^n``."""
+    n_i = as_int_param(n, "n", min_val=2)
+    return _d2_cached(n_i)
+
+
 def d3(n: int) -> float:
-    """Standard deviation of the range of n standard-normal values (double integral)."""
-    if n < 2:
-        raise ValueError("n must be >= 2")
-
-    def inner(x):  # integral over y > x of 1 - Phi(y)^n - (1-Phi(x))^n + (Phi(y) - Phi(x))^n
-        F = stats.norm.cdf
-        g = lambda y: 1 - F(y) ** n - (1 - F(x)) ** n + (F(y) - F(x)) ** n  # noqa: E731
-        return integrate.quad(g, x, np.inf, limit=200)[0]
-
-    e_w2 = 2 * integrate.quad(inner, -np.inf, np.inf, limit=200)[0]
-    return float(np.sqrt(e_w2 - d2(n) ** 2))
+    """Standard deviation of the range of ``n`` standard-normal values."""
+    n_i = as_int_param(n, "n", min_val=2)
+    return _d3_cached(n_i)
 
 
 def c4(n: int) -> float:
-    """E[s] / sigma for samples of size n: sqrt(2/(n-1)) Gamma(n/2) / Gamma((n-1)/2)."""
-    return float(np.sqrt(2 / (n - 1)) * np.exp(special.gammaln(n / 2) - special.gammaln((n - 1) / 2)))
+    """``E[s] / sigma`` for normal samples of size ``n``: ``sqrt(2/(n-1)) Gamma(n/2) / Gamma((n-1)/2)``."""
+    n_i = as_int_param(n, "n", min_val=2)
+    return _c4_and_one_minus_sq(n_i)[0]
 
 
 def A2(n: int) -> float:
-    return float(3 / (d2(n) * np.sqrt(n)))
+    n_i = as_int_param(n, "n", min_val=2)
+    return float(3.0 / (_d2_cached(n_i) * np.sqrt(n_i)))
 
 
 def D3(n: int) -> float:
-    return float(max(0.0, 1 - 3 * d3(n) / d2(n)))
+    n_i = as_int_param(n, "n", min_val=2)
+    return float(max(0.0, 1.0 - 3.0 * _d3_cached(n_i) / _d2_cached(n_i)))
 
 
 def D4(n: int) -> float:
-    return float(1 + 3 * d3(n) / d2(n))
+    n_i = as_int_param(n, "n", min_val=2)
+    return float(1.0 + 3.0 * _d3_cached(n_i) / _d2_cached(n_i))
 
 
 def A3(n: int) -> float:
-    return float(3 / (c4(n) * np.sqrt(n)))
+    n_i = as_int_param(n, "n", min_val=2)
+    c, _ = _c4_and_one_minus_sq(n_i)
+    return float(3.0 / (c * np.sqrt(n_i)))
 
 
 def B3(n: int) -> float:
-    return float(max(0.0, 1 - 3 * np.sqrt(1 - c4(n) ** 2) / c4(n)))
+    n_i = as_int_param(n, "n", min_val=2)
+    c, one_m_c2 = _c4_and_one_minus_sq(n_i)
+    return float(max(0.0, 1.0 - 3.0 * np.sqrt(one_m_c2) / c))
 
 
 def B4(n: int) -> float:
-    return float(1 + 3 * np.sqrt(1 - c4(n) ** 2) / c4(n))
+    n_i = as_int_param(n, "n", min_val=2)
+    c, one_m_c2 = _c4_and_one_minus_sq(n_i)
+    return float(1.0 + 3.0 * np.sqrt(one_m_c2) / c)
 
 
 # ---------------------------------------------------------------------------- charts
 @dataclass
 class ControlChart:
-    """A control chart: plotted points, centre line and limits (arrays, so varying limits work)."""
+    """A control chart: plotted points, center line, and control limits (stored as arrays)."""
 
     name: str
     points: np.ndarray
@@ -89,160 +139,399 @@ class ControlChart:
 
     @property
     def out_of_control(self) -> np.ndarray:
-        """Indices of points beyond the control limits (rule 1)."""
-        return np.where((self.points > self.ucl) | (self.points < self.lcl))[0]
+        """Indices of points beyond the control limits (rule 1, including downward CUSUM shifts)."""
+        bad = (self.points > self.ucl) | (self.points < self.lcl)
+        if "lower" in self.extra:
+            bad = bad | (-np.asarray(self.extra["lower"], dtype=float) < self.lcl)
+        return np.where(bad)[0]
 
     def rule_violations(self) -> list[tuple[int, str]]:
-        """Western Electric rules 1-4 (requires a symmetric chart with known sigma of the points)."""
-        return western_electric(self.points, self.center, (self.ucl - self.center) / 3)
+        """Western Electric rules 1-4 (requires a symmetric chart with known point sigma)."""
+        if "lower" in self.extra:
+            raise ValueError("Western Electric run rules do not apply to CUSUM charts.")
+        upper_half = self.ucl - self.center
+        lower_half = self.center - self.lcl
+        if not np.allclose(upper_half, lower_half, rtol=1e-6, atol=1e-12):
+            raise ValueError("Western Electric run rules require symmetric control limits around the center line.")
+        mult = as_real_float(self.extra.get("L", 3.0), "L")
+        if mult <= 0.0:
+            raise ValueError("Control limit multiplier L must be positive.")
+        return western_electric(self.points, self.center, upper_half / mult)
 
     def __str__(self) -> str:
-        return (f"{self.name}: CL = {np.mean(self.center):.5g}, LCL = {np.mean(self.lcl):.5g}, "
-                f"UCL = {np.mean(self.ucl):.5g}; points outside: {self.out_of_control.tolist()}")
+        return (
+            f"{self.name}: CL = {np.mean(self.center):.5g}, LCL = {np.mean(self.lcl):.5g}, "
+            f"UCL = {np.mean(self.ucl):.5g}; points outside: {self.out_of_control.tolist()}"
+        )
 
 
 def _subgroups(data) -> np.ndarray:
-    arr = np.asarray(data, dtype=float)
-    if arr.ndim != 2 or arr.shape[1] < 2:
+    raw = np.asarray(data)
+    if raw.ndim != 2 or raw.shape[1] < 2:
         raise ValueError("Give subgroups as a 2D array: one row per subgroup, n >= 2 columns.")
+    return as_2d(data, "subgroups", min_rows=1, min_cols=2)
+
+
+def _broadcast_1d(val, size: int, name: str) -> np.ndarray:
+    raw = np.asarray(val)
+    _reject_bool_complex(raw, name)
+    arr = np.asarray(raw, dtype=float)
+    if arr.ndim == 0:
+        arr = np.full(size, float(arr), dtype=float)
+    elif arr.ndim == 1:
+        if arr.size != size:
+            raise ValueError(f"{name} must be a scalar or have length {size}, got {arr.size}.")
+    else:
+        raise ValueError(f"{name} must be a scalar or 1D array, got {arr.ndim}D.")
+    if not np.isfinite(arr).all():
+        raise ValueError(f"{name} must contain only finite numeric values.")
     return arr
 
 
-def xbar_r(subgroups) -> tuple[ControlChart, ControlChart]:
-    """X-bar and R charts from rational subgroups (rows)."""
+def _validate_positive_sigma(sigma: float, name: str = "sigma") -> float:
+    s = as_real_float(sigma, name)
+    if s <= 0.0:
+        raise ValueError(f"{name} must be positive, got {s}.")
+    return s
+
+
+def xbar_r(
+    subgroups,
+    target: float | None = None,
+    sigma: float | None = None,
+) -> tuple[ControlChart, ControlChart]:
+    """X-bar and R charts from rational subgroups (rows). Supports Phase II known ``target`` and ``sigma``."""
     x = _subgroups(subgroups)
     n = x.shape[1]
     means, ranges = x.mean(axis=1), np.ptp(x, axis=1)
-    xbb, rbar = means.mean(), ranges.mean()
+    mu = float(means.mean()) if target is None else as_real_float(target, "target")
+    if sigma is None:
+        r_center = float(ranges.mean())
+        sig = r_center / d2(n)
+    else:
+        sig = _validate_positive_sigma(sigma, "sigma")
+        r_center = d2(n) * sig
     m = np.ones(len(means))
-    sigma = rbar / d2(n)
-    xc = ControlChart("X-bar chart", means, xbb * m, (xbb - A2(n) * rbar) * m, (xbb + A2(n) * rbar) * m, sigma)
-    rc = ControlChart("R chart", ranges, rbar * m, D3(n) * rbar * m, D4(n) * rbar * m)
+    half_x = 3.0 * sig / np.sqrt(n)
+    xc = ControlChart("X-bar chart", means, mu * m, (mu - half_x) * m, (mu + half_x) * m, sig)
+    rc = ControlChart("R chart", ranges, r_center * m, D3(n) * r_center * m, D4(n) * r_center * m)
     return xc, rc
 
 
-def xbar_s(subgroups) -> tuple[ControlChart, ControlChart]:
-    """X-bar and S charts (preferred for subgroups larger than about 10)."""
+def xbar_s(
+    subgroups,
+    target: float | None = None,
+    sigma: float | None = None,
+) -> tuple[ControlChart, ControlChart]:
+    """X-bar and S charts (preferred for larger subgroups). Supports Phase II known ``target`` and ``sigma``."""
     x = _subgroups(subgroups)
     n = x.shape[1]
     means, sds = x.mean(axis=1), x.std(axis=1, ddof=1)
-    xbb, sbar = means.mean(), sds.mean()
+    mu = float(means.mean()) if target is None else as_real_float(target, "target")
+    if sigma is None:
+        s_center = float(sds.mean())
+        sig = s_center / c4(n)
+    else:
+        sig = _validate_positive_sigma(sigma, "sigma")
+        s_center = c4(n) * sig
     m = np.ones(len(means))
-    xc = ControlChart("X-bar chart", means, xbb * m, (xbb - A3(n) * sbar) * m, (xbb + A3(n) * sbar) * m,
-                      sbar / c4(n))
-    sc = ControlChart("S chart", sds, sbar * m, B3(n) * sbar * m, B4(n) * sbar * m)
+    half_x = 3.0 * sig / np.sqrt(n)
+    xc = ControlChart("X-bar chart", means, mu * m, (mu - half_x) * m, (mu + half_x) * m, sig)
+    sc = ControlChart("S chart", sds, s_center * m, B3(n) * s_center * m, B4(n) * s_center * m)
     return xc, sc
 
 
-def imr(x, target: float | None = None, sigma: float | None = None) -> tuple[ControlChart, ControlChart]:
+def imr(
+    x,
+    target: float | None = None,
+    sigma: float | None = None,
+) -> tuple[ControlChart, ControlChart]:
     """Individuals and moving-range charts.
 
-    Phase I (default): centre = sample mean, sigma = MRbar / d2(2) = MRbar / 1.128.
-    Phase II (monitoring): pass the known/standard ``target`` and ``sigma``."""
+    Phase I (default): center = sample mean, sigma = MRbar / d2(2).
+    Phase II (monitoring): pass the known/standard ``target`` and ``sigma``.
+    """
     a = as_1d(x, min_n=3)
     mr = np.abs(np.diff(a))
-    mrbar = mr.mean()
-    sig = mrbar / d2(2) if sigma is None else float(sigma)
-    mu = a.mean() if target is None else float(target)
+    mrbar = float(mr.mean())
+    sig = mrbar / d2(2) if sigma is None else _validate_positive_sigma(sigma, "sigma")
+    mu = float(a.mean()) if target is None else as_real_float(target, "target")
     m = np.ones(a.size)
-    ic = ControlChart("Individuals chart", a, mu * m, (mu - 3 * sig) * m, (mu + 3 * sig) * m, sig)
+    ic = ControlChart("Individuals chart", a, mu * m, (mu - 3.0 * sig) * m, (mu + 3.0 * sig) * m, sig)
     if sigma is not None:
         mrbar = d2(2) * sig
     mm = np.ones(mr.size)
-    mc = ControlChart("Moving-range chart", mr, mrbar * mm, 0 * mm, D4(2) * mrbar * mm)
+    mc = ControlChart("Moving-range chart", mr, mrbar * mm, 0.0 * mm, D4(2) * mrbar * mm)
     return ic, mc
 
 
-def p_chart(defectives, sizes) -> ControlChart:
-    """Fraction nonconforming (limits vary with subgroup size)."""
-    d, n = np.asarray(defectives, dtype=float), np.asarray(sizes, dtype=float) * np.ones(len(defectives))
-    pbar = d.sum() / n.sum()
-    s = np.sqrt(pbar * (1 - pbar) / n)
-    return ControlChart("p chart", d / n, pbar * np.ones(d.size), np.maximum(0, pbar - 3 * s), pbar + 3 * s)
+def p_chart(defectives, sizes, p0: float | None = None) -> ControlChart:
+    """Fraction-nonconforming chart (limits vary with subgroup size, clamped to ``[0, 1]``)."""
+    d = as_1d(defectives, "defectives", min_n=1, allow_nan=False)
+    n = _broadcast_1d(sizes, d.size, "sizes")
+    if np.any(n <= 0.0):
+        raise ValueError("sizes must be strictly positive.")
+    if np.any((d < 0.0) | (d > n)):
+        raise ValueError("defectives must satisfy 0 <= defectives <= sizes.")
+    if p0 is None:
+        pbar = float(d.sum() / n.sum())
+    else:
+        pbar = as_real_float(p0, "p0")
+        if not 0.0 < pbar < 1.0:
+            raise ValueError("p0 must satisfy 0 < p0 < 1.")
+    s = np.sqrt(pbar * (1.0 - pbar) / n)
+    lcl = np.maximum(0.0, pbar - 3.0 * s)
+    ucl = np.minimum(1.0, pbar + 3.0 * s)
+    return ControlChart("p chart", d / n, pbar * np.ones(d.size), lcl, ucl)
 
 
-def np_chart(defectives, size: int) -> ControlChart:
-    d = np.asarray(defectives, dtype=float)
-    pbar = d.mean() / size
-    s = np.sqrt(size * pbar * (1 - pbar))
+def np_chart(defectives, size: int, p0: float | None = None) -> ControlChart:
+    """Number-nonconforming chart for constant subgroup ``size`` (limits clamped to ``[0, size]``)."""
+    sz = as_int_param(size, "size", min_val=1)
+    d = as_1d(defectives, "defectives", min_n=1, allow_nan=False)
+    if np.any((d < 0.0) | (d > sz)):
+        raise ValueError("defectives must satisfy 0 <= defectives <= size.")
+    if p0 is None:
+        pbar = float(d.mean() / sz)
+    else:
+        pbar = as_real_float(p0, "p0")
+        if not 0.0 < pbar < 1.0:
+            raise ValueError("p0 must satisfy 0 < p0 < 1.")
+    s = float(np.sqrt(sz * pbar * (1.0 - pbar)))
     m = np.ones(d.size)
-    return ControlChart("np chart", d, size * pbar * m, max(0, size * pbar - 3 * s) * m, (size * pbar + 3 * s) * m)
+    lcl = max(0.0, sz * pbar - 3.0 * s) * m
+    ucl = min(float(sz), sz * pbar + 3.0 * s) * m
+    return ControlChart("np chart", d, sz * pbar * m, lcl, ucl)
 
 
-def c_chart(counts) -> ControlChart:
-    c = np.asarray(counts, dtype=float)
-    cbar = c.mean()
+def c_chart(counts, c0: float | None = None) -> ControlChart:
+    """Count-of-nonconformities chart for constant inspection unit."""
+    c = as_1d(counts, "counts", min_n=1, allow_nan=False)
+    if np.any(c < 0.0):
+        raise ValueError("counts must be non-negative.")
+    if c0 is None:
+        cbar = float(c.mean())
+    else:
+        cbar = as_real_float(c0, "c0")
+        if cbar <= 0.0:
+            raise ValueError("c0 must be positive.")
     m = np.ones(c.size)
-    return ControlChart("c chart", c, cbar * m, max(0, cbar - 3 * np.sqrt(cbar)) * m, (cbar + 3 * np.sqrt(cbar)) * m)
+    half = 3.0 * np.sqrt(cbar)
+    return ControlChart("c chart", c, cbar * m, max(0.0, cbar - half) * m, (cbar + half) * m)
 
 
-def u_chart(counts, units) -> ControlChart:
-    c, n = np.asarray(counts, dtype=float), np.asarray(units, dtype=float) * np.ones(len(counts))
-    ubar = c.sum() / n.sum()
+def u_chart(counts, units, u0: float | None = None) -> ControlChart:
+    """Nonconformities-per-unit chart for varying inspection ``units``."""
+    c = as_1d(counts, "counts", min_n=1, allow_nan=False)
+    if np.any(c < 0.0):
+        raise ValueError("counts must be non-negative.")
+    n = _broadcast_1d(units, c.size, "units")
+    if np.any(n <= 0.0):
+        raise ValueError("units must be strictly positive.")
+    if u0 is None:
+        ubar = float(c.sum() / n.sum())
+    else:
+        ubar = as_real_float(u0, "u0")
+        if ubar <= 0.0:
+            raise ValueError("u0 must be positive.")
     s = np.sqrt(ubar / n)
-    return ControlChart("u chart", c / n, ubar * np.ones(c.size), np.maximum(0, ubar - 3 * s), ubar + 3 * s)
+    return ControlChart("u chart", c / n, ubar * np.ones(c.size), np.maximum(0.0, ubar - 3.0 * s), ubar + 3.0 * s)
 
 
-def ewma(x, target: float | None = None, sigma: float | None = None, lam: float = 0.2, L: float = 3.0) -> ControlChart:
-    """EWMA chart z_i = lam x_i + (1 - lam) z_{i-1}, with exact time-varying limits.
-    Detects small sustained shifts much faster than a Shewhart chart."""
+def ewma(
+    x,
+    target: float | None = None,
+    sigma: float | None = None,
+    lam: float = 0.2,
+    L: float = 3.0,
+    asymptotic: bool = False,
+) -> ControlChart:
+    """EWMA chart ``z_i = lam * x_i + (1 - lam) * z_{i-1}`` with exact or steady-state limits."""
+    lam_f = as_real_float(lam, "lam")
+    if not 0.0 < lam_f <= 1.0:
+        raise ValueError("lam must satisfy 0 < lam <= 1.")
+    L_f = as_real_float(L, "L")
+    if L_f <= 0.0:
+        raise ValueError("L must be positive.")
+    if not isinstance(asymptotic, (bool, np.bool_)):
+        raise TypeError("asymptotic must be a boolean.")
     a = as_1d(x, min_n=2)
-    mu = a.mean() if target is None else target
-    sig = imr(a)[0].sigma if sigma is None else sigma
-    z = np.empty(a.size)
+    mu = float(a.mean()) if target is None else as_real_float(target, "target")
+    if sigma is None:
+        sig = float(np.abs(np.diff(a)).mean() / d2(2))
+        if sig <= 0.0:
+            raise ValueError("Estimated process sigma is zero; supply a positive sigma.")
+    else:
+        sig = _validate_positive_sigma(sigma, "sigma")
+    z = np.empty(a.size, dtype=float)
     prev = mu
-    for i, v in enumerate(a):
-        prev = lam * v + (1 - lam) * prev
-        z[i] = prev
-    i = np.arange(1, a.size + 1)
-    w = L * sig * np.sqrt(lam / (2 - lam) * (1 - (1 - lam) ** (2 * i)))
-    return ControlChart("EWMA chart", z, mu * np.ones(a.size), mu - w, mu + w, sig, {"lambda": lam, "L": L})
+    for idx, v in enumerate(a):
+        prev = lam_f * v + (1.0 - lam_f) * prev
+        z[idx] = prev
+    if asymptotic:
+        w = np.full(a.size, L_f * sig * np.sqrt(lam_f / (2.0 - lam_f)), dtype=float)
+    else:
+        i = np.arange(1, a.size + 1, dtype=float)
+        w = L_f * sig * np.sqrt(lam_f / (2.0 - lam_f) * (1.0 - (1.0 - lam_f) ** (2.0 * i)))
+    return ControlChart(
+        "EWMA chart",
+        z,
+        mu * np.ones(a.size),
+        mu - w,
+        mu + w,
+        sig,
+        {"lambda": lam_f, "L": L_f, "asymptotic": bool(asymptotic)},
+    )
 
 
-def cusum(x, target: float | None = None, sigma: float | None = None, k: float = 0.5, h: float = 5.0) -> ControlChart:
-    """Tabular CUSUM with reference value k and decision interval h (in units of sigma).
-    ``points`` holds C+ and ``extra['lower']`` holds C-; a signal occurs when either exceeds h sigma."""
+def cusum(
+    x,
+    target: float | None = None,
+    sigma: float | None = None,
+    k: float = 0.5,
+    h: float = 5.0,
+) -> ControlChart:
+    """Tabular CUSUM with reference value ``k`` and decision interval ``h`` (in units of ``sigma``).
+
+    ``points`` holds ``C+`` and ``extra['lower']`` holds ``C-``; ``out_of_control`` flags indices
+    where either ``C+ > h * sigma`` or ``C- > h * sigma``.
+    """
+    k_f = as_real_float(k, "k")
+    if k_f < 0.0:
+        raise ValueError("k must be non-negative.")
+    h_f = as_real_float(h, "h")
+    if h_f <= 0.0:
+        raise ValueError("h must be positive.")
     a = as_1d(x, min_n=2)
-    mu = a.mean() if target is None else target
-    sig = imr(a)[0].sigma if sigma is None else sigma
-    cp, cm = np.zeros(a.size), np.zeros(a.size)
+    mu = float(a.mean()) if target is None else as_real_float(target, "target")
+    if sigma is None:
+        sig = float(np.abs(np.diff(a)).mean() / d2(2))
+        if sig <= 0.0:
+            raise ValueError("Estimated process sigma is zero; supply a positive sigma.")
+    else:
+        sig = _validate_positive_sigma(sigma, "sigma")
+    cp, cm = np.zeros(a.size, dtype=float), np.zeros(a.size, dtype=float)
     hi = lo = 0.0
-    for i, v in enumerate(a):
-        hi = max(0.0, hi + v - mu - k * sig)
-        lo = max(0.0, lo + mu - k * sig - v)
-        cp[i], cm[i] = hi, lo
+    for idx, v in enumerate(a):
+        hi = max(0.0, hi + v - mu - k_f * sig)
+        lo = max(0.0, lo + mu - k_f * sig - v)
+        cp[idx], cm[idx] = hi, lo
     m = np.ones(a.size)
-    chart = ControlChart("CUSUM chart", cp, 0 * m, -h * sig * m, h * sig * m, sig, {"lower": cm, "k": k, "h": h})
-    chart.extra["signals"] = np.where((cp > h * sig) | (cm > h * sig))[0]
+    chart = ControlChart(
+        "CUSUM chart",
+        cp,
+        0.0 * m,
+        -h_f * sig * m,
+        h_f * sig * m,
+        sig,
+        {"lower": cm, "k": k_f, "h": h_f},
+    )
+    chart.extra["signals"] = chart.out_of_control
     return chart
 
 
 def western_electric(points, center, sigma) -> list[tuple[int, str]]:
     """Western Electric rules: (1) 1 point beyond 3 sigma; (2) 2 of 3 beyond 2 sigma on one side;
-    (3) 4 of 5 beyond 1 sigma on one side; (4) 8 in a row on one side of the centre line."""
-    x = np.asarray(points, dtype=float)
-    c = np.asarray(center, dtype=float) * np.ones(x.size)
-    s = np.asarray(sigma, dtype=float) * np.ones(x.size)
+    (3) 4 of 5 beyond 1 sigma on one side; (4) 8 in a row on one side of the center line.
+    """
+    x = as_1d(points, "points", min_n=1, allow_nan=False)
+    c = _broadcast_1d(center, x.size, "center")
+    s = _broadcast_1d(sigma, x.size, "sigma")
+    if np.any(s <= 0.0):
+        raise ValueError("sigma must be strictly positive.")
     z = (x - c) / s
-    out = []
+    out: list[tuple[int, str]] = []
     for i in range(x.size):
-        if abs(z[i]) > 3:
+        if abs(z[i]) > 3.0:
             out.append((i, "rule 1: beyond 3 sigma"))
         for side in (1, -1):
-            if i >= 2 and np.sum(side * z[i - 2 : i + 1] > 2) >= 2 and side * z[i] > 2:
+            if i >= 1 and np.sum(side * z[max(0, i - 2) : i + 1] > 2.0) >= 2 and side * z[i] > 2.0:
                 out.append((i, "rule 2: 2 of 3 beyond 2 sigma"))
-            if i >= 4 and np.sum(side * z[i - 4 : i + 1] > 1) >= 4 and side * z[i] > 1:
+            if i >= 3 and np.sum(side * z[max(0, i - 4) : i + 1] > 1.0) >= 4 and side * z[i] > 1.0:
                 out.append((i, "rule 3: 4 of 5 beyond 1 sigma"))
-            if i >= 7 and np.all(side * z[i - 7 : i + 1] > 0):
+            if i >= 7 and np.all(side * z[i - 7 : i + 1] > 0.0):
                 out.append((i, "rule 4: 8 in a row on one side"))
     return out
 
 
 def arl_shewhart(shift: float, L: float = 3.0, n: int = 1) -> float:
     """Average run length of an X-bar chart for a mean shift of ``shift`` process sigmas."""
-    d = shift * np.sqrt(n)
-    p = stats.norm.sf(L - d) + stats.norm.cdf(-L - d)
-    return float(1 / p)
+    sh = as_real_float(shift, "shift")
+    L_f = as_real_float(L, "L")
+    if L_f <= 0.0:
+        raise ValueError("L must be positive.")
+    n_i = as_int_param(n, "n", min_val=1)
+    d = sh * np.sqrt(n_i)
+    p = float(stats.norm.sf(L_f - d) + stats.norm.cdf(-L_f - d))
+    return float(1.0 / p)
+
+
+def arl_ewma(shift: float = 0.0, lam: float = 0.2, L: float = 3.0, m: int = 100) -> float:
+    """Zero-state average run length of a steady-state EWMA chart via Nystrom Gauss-Legendre quadrature
+    of the Lucas & Saccucci (1990) Fredholm integral equation.
+    """
+    sh = as_real_float(shift, "shift")
+    lam_f = as_real_float(lam, "lam")
+    if not 0.0 < lam_f <= 1.0:
+        raise ValueError("lam must satisfy 0 < lam <= 1.")
+    L_f = as_real_float(L, "L")
+    if L_f <= 0.0:
+        raise ValueError("L must be positive.")
+    m_i = as_int_param(m, "m", min_val=10)
+    if lam_f == 1.0:
+        return arl_shewhart(sh, L=L_f, n=1)
+    h = L_f * np.sqrt(lam_f / (2.0 - lam_f))
+    t, w = special.roots_legendre(m_i)
+    u = h * t
+    wu = h * w
+    arg = (u[None, :] - (1.0 - lam_f) * u[:, None]) / lam_f - sh
+    K = (wu[None, :] / lam_f) * stats.norm.pdf(arg)
+    sol = np.linalg.solve(np.eye(m_i) - K, np.ones(m_i))
+    k0 = (wu / lam_f) * stats.norm.pdf(u / lam_f - sh)
+    return float(1.0 + np.dot(k0, sol))
+
+
+def _arl_cusum_one_sided(shift: float, k: float, h: float, m: int) -> float:
+    t, w = special.roots_legendre(m)
+    u = 0.5 * h * (t + 1.0)
+    wu = 0.5 * h * w
+    A = np.eye(m + 1)
+    A[0, 0] -= stats.norm.cdf(k - shift)
+    A[0, 1:] -= wu * stats.norm.pdf(u + k - shift)
+    A[1:, 0] -= stats.norm.cdf(k - u - shift)
+    arg = u[None, :] - u[:, None] + k - shift
+    A[1:, 1:] -= wu[None, :] * stats.norm.pdf(arg)
+    sol = np.linalg.solve(A, np.ones(m + 1))
+    return float(sol[0])
+
+
+def arl_cusum(
+    shift: float = 0.0,
+    k: float = 0.5,
+    h: float = 5.0,
+    two_sided: bool = True,
+    m: int = 100,
+) -> float:
+    """Zero-state average run length of a tabular CUSUM chart via Nystrom Gauss-Legendre quadrature.
+
+    For ``two_sided=True`` (zero head-start), one-sided ARLs are combined via
+    ``1 / ARL = 1 / ARL^+ + 1 / ARL^-``.
+    """
+    sh = as_real_float(shift, "shift")
+    k_f = as_real_float(k, "k")
+    if k_f < 0.0:
+        raise ValueError("k must be non-negative.")
+    h_f = as_real_float(h, "h")
+    if h_f <= 0.0:
+        raise ValueError("h must be positive.")
+    if not isinstance(two_sided, (bool, np.bool_)):
+        raise TypeError("two_sided must be a boolean.")
+    m_i = as_int_param(m, "m", min_val=10)
+    arl_pos = _arl_cusum_one_sided(sh, k_f, h_f, m_i)
+    if not two_sided:
+        return arl_pos
+    arl_neg = _arl_cusum_one_sided(-sh, k_f, h_f, m_i)
+    return float(1.0 / (1.0 / arl_pos + 1.0 / arl_neg))
 
 
 # ---------------------------------------------------------------------------- capability
@@ -259,33 +548,165 @@ class Capability:
     cp_ci: tuple[float, float]
     cpk_ci: tuple[float, float]
     ppm_expected: float
+    pp_ci: tuple[float, float] = (float("nan"), float("nan"))
+    ppk_ci: tuple[float, float] = (float("nan"), float("nan"))
+    cpl: float = float("nan")
+    cpu: float = float("nan")
+    ppl: float = float("nan")
+    ppu: float = float("nan")
 
     def __str__(self) -> str:
-        return (f"n = {self.n}, mean = {self.mean:.5g}, sigma within = {self.sigma_within:.4g}, "
-                f"overall = {self.sigma_overall:.4g}\n"
-                f"Cp  = {self.cp:.3f}  [{self.cp_ci[0]:.3f}, {self.cp_ci[1]:.3f}]\n"
-                f"Cpk = {self.cpk:.3f}  [{self.cpk_ci[0]:.3f}, {self.cpk_ci[1]:.3f}]\n"
-                f"Pp  = {self.pp:.3f},  Ppk = {self.ppk:.3f}\n"
-                f"expected nonconforming (overall sigma) = {self.ppm_expected:.1f} ppm")
+        cp_line = (
+            f"Cp  = {self.cp:.3f}  [{self.cp_ci[0]:.3f}, {self.cp_ci[1]:.3f}]\n"
+            if not np.isnan(self.cp)
+            else "Cp  = nan (one-sided specification)\n"
+        )
+        pp_part = (
+            f"Pp  = {self.pp:.3f}  [{self.pp_ci[0]:.3f}, {self.pp_ci[1]:.3f}],  "
+            if not np.isnan(self.pp) and not np.isnan(self.pp_ci[0])
+            else f"Pp  = {self.pp:.3f},  "
+        )
+        ppk_part = (
+            f"Ppk = {self.ppk:.3f}  [{self.ppk_ci[0]:.3f}, {self.ppk_ci[1]:.3f}]"
+            if not np.isnan(self.ppk_ci[0])
+            else f"Ppk = {self.ppk:.3f}"
+        )
+        return (
+            f"n = {self.n}, mean = {self.mean:.5g}, sigma within = {self.sigma_within:.4g}, "
+            f"overall = {self.sigma_overall:.4g}\n"
+            + cp_line
+            + f"Cpk = {self.cpk:.3f}  [{self.cpk_ci[0]:.3f}, {self.cpk_ci[1]:.3f}]\n"
+            + pp_part
+            + ppk_part
+            + "\n"
+            + f"expected nonconforming (overall sigma) = {self.ppm_expected:.1f} ppm"
+        )
 
 
-def capability(x, lsl: float, usl: float, sigma_within: float | None = None, conf: float = 0.95) -> Capability:
-    """Process capability. Cp/Cpk use the within-subgroup sigma (default: from the moving range),
-    Pp/Ppk the overall sample sigma. CIs: exact chi-square for Cp, Bissell (1990) for Cpk."""
+CapabilityResult = Capability
+
+
+def capability(
+    x,
+    lsl: float | None = None,
+    usl: float | None = None,
+    sigma_within: float | None = None,
+    conf: float = 0.95,
+    dof_within: float | None = None,
+) -> Capability:
+    """Process capability for two-sided or one-sided specification limits.
+
+    ``Cp`` and ``Cpk`` use the within-subgroup standard deviation (default: span-2 moving range
+    with Cryer & Ryan 1990 effective degrees of freedom ``0.62 * (n - 1)``), while ``Pp`` and ``Ppk``
+    use the overall sample standard deviation ``s`` (``df = n - 1``). Confidence intervals use the
+    chi-square pivot for ``Cp`` / ``Pp`` and Bissell's (1990) normal approximation for ``Cpk`` / ``Ppk``.
+    """
     a = as_1d(x, min_n=5)
-    n, mu, s_all = a.size, a.mean(), a.std(ddof=1)
-    s_w = imr(a)[0].sigma if sigma_within is None else sigma_within
-    cp = (usl - lsl) / (6 * s_w)
-    cpk = min(usl - mu, mu - lsl) / (3 * s_w)
-    pp = (usl - lsl) / (6 * s_all)
-    ppk = min(usl - mu, mu - lsl) / (3 * s_all)
-    alpha = 1 - check_conf(conf)
-    nu = n - 1
-    cp_ci = (cp * np.sqrt(stats.chi2.ppf(alpha / 2, nu) / nu), cp * np.sqrt(stats.chi2.ppf(1 - alpha / 2, nu) / nu))
-    z = stats.norm.ppf(1 - alpha / 2)
-    se_cpk = np.sqrt(1 / (9 * n) + cpk**2 / (2 * (n - 1)))
-    ppm = 1e6 * (stats.norm.cdf((lsl - mu) / s_all) + stats.norm.sf((usl - mu) / s_all))
-    return Capability(n, mu, s_w, s_all, cp, cpk, pp, ppk, cp_ci, (cpk - z * se_cpk, cpk + z * se_cpk), ppm)
+    c_level = check_conf(conf)
+    if lsl is None and usl is None:
+        raise ValueError("Give at least one specification limit (lsl or usl).")
+    lsl_f = None if lsl is None else as_real_float(lsl, "lsl")
+    usl_f = None if usl is None else as_real_float(usl, "usl")
+    if lsl_f is not None and usl_f is not None and not (lsl_f < usl_f):
+        raise ValueError("Require lsl < usl.")
+
+    n = int(a.size)
+    mu = float(a.mean())
+    s_all = float(a.std(ddof=1))
+    if s_all <= 0.0:
+        raise ValueError("Overall sample standard deviation must be positive.")
+
+    if dof_within is not None:
+        if isinstance(dof_within, (bool, np.bool_)):
+            raise TypeError("dof_within must be a real number, not boolean.")
+        if isinstance(dof_within, (float, int, np.floating, np.integer)) and math.isinf(float(dof_within)):
+            if float(dof_within) <= 0.0:
+                raise ValueError("dof_within must be positive.")
+            nu_w = float("inf")
+        else:
+            nu_w = as_real_float(dof_within, "dof_within")
+            if nu_w <= 0.0:
+                raise ValueError("dof_within must be positive.")
+    elif sigma_within is None:
+        nu_w = 0.62 * (n - 1)
+    else:
+        nu_w = float(n - 1)
+
+    if sigma_within is None:
+        s_w = float(np.abs(np.diff(a)).mean() / d2(2))
+        if s_w <= 0.0:
+            raise ValueError("Within-subgroup moving-range standard deviation must be positive.")
+    else:
+        s_w = _validate_positive_sigma(sigma_within, "sigma_within")
+
+    nan = float("nan")
+    nu_all = float(n - 1)
+    cpl = (mu - lsl_f) / (3.0 * s_w) if lsl_f is not None else nan
+    cpu = (usl_f - mu) / (3.0 * s_w) if usl_f is not None else nan
+    ppl = (mu - lsl_f) / (3.0 * s_all) if lsl_f is not None else nan
+    ppu = (usl_f - mu) / (3.0 * s_all) if usl_f is not None else nan
+
+    if lsl_f is not None and usl_f is not None:
+        cp = (usl_f - lsl_f) / (6.0 * s_w)
+        pp = (usl_f - lsl_f) / (6.0 * s_all)
+        cpk = min(cpl, cpu)
+        ppk = min(ppl, ppu)
+    else:
+        cp = nan
+        pp = nan
+        cpk = cpl if lsl_f is not None else cpu
+        ppk = ppl if lsl_f is not None else ppu
+
+    alpha = 1.0 - c_level
+    z = float(stats.norm.ppf(1.0 - 0.5 * alpha))
+
+    if np.isnan(cp):
+        cp_ci = (nan, nan)
+    elif math.isinf(nu_w):
+        cp_ci = (cp, cp)
+    else:
+        cp_ci = (
+            float(cp * np.sqrt(stats.chi2.ppf(0.5 * alpha, nu_w) / nu_w)),
+            float(cp * np.sqrt(stats.chi2.ppf(1.0 - 0.5 * alpha, nu_w) / nu_w)),
+        )
+
+    if np.isnan(pp):
+        pp_ci = (nan, nan)
+    else:
+        pp_ci = (
+            float(pp * np.sqrt(stats.chi2.ppf(0.5 * alpha, nu_all) / nu_all)),
+            float(pp * np.sqrt(stats.chi2.ppf(1.0 - 0.5 * alpha, nu_all) / nu_all)),
+        )
+
+    se_cpk = float(np.sqrt(1.0 / (9.0 * n) + (0.0 if math.isinf(nu_w) else cpk * cpk / (2.0 * nu_w))))
+    cpk_ci = (float(cpk - z * se_cpk), float(cpk + z * se_cpk))
+
+    se_ppk = float(np.sqrt(1.0 / (9.0 * n) + ppk * ppk / (2.0 * nu_all)))
+    ppk_ci = (float(ppk - z * se_ppk), float(ppk + z * se_ppk))
+
+    p_low = float(stats.norm.cdf((lsl_f - mu) / s_all)) if lsl_f is not None else 0.0
+    p_high = float(stats.norm.sf((usl_f - mu) / s_all)) if usl_f is not None else 0.0
+    ppm = 1e6 * (p_low + p_high)
+
+    return Capability(
+        n,
+        mu,
+        s_w,
+        s_all,
+        float(cp),
+        float(cpk),
+        float(pp),
+        float(ppk),
+        cp_ci,
+        cpk_ci,
+        float(ppm),
+        pp_ci=pp_ci,
+        ppk_ci=ppk_ci,
+        cpl=float(cpl),
+        cpu=float(cpu),
+        ppl=float(ppl),
+        ppu=float(ppu),
+    )
 
 
 # ---------------------------------------------------------------------------- non-normal capability
@@ -304,30 +725,49 @@ class NonNormalCapability:
     boxcox_lambda: float | None = None
 
     def __str__(self) -> str:
-        how = (f"Box-Cox transformation (lambda = {self.boxcox_lambda:.3f})" if self.method == "boxcox"
-               else f"percentile method, fitted {self.distribution}")
-        return (f"non-normal capability ({how}), n = {self.n}\n"
-                f"Pp = {self.pp:.3f}, Ppk = {self.ppk:.3f} (Ppl = {self.ppl:.3f}, Ppu = {self.ppu:.3f})\n"
-                f"expected nonconforming {self.ppm_expected:.1f} ppm, observed {self.ppm_observed:.0f} ppm")
+        how = (
+            f"Box-Cox transformation (lambda = {self.boxcox_lambda:.3f})"
+            if self.method == "boxcox"
+            else f"percentile method, fitted {self.distribution}"
+        )
+        return (
+            f"non-normal capability ({how}), n = {self.n}\n"
+            f"Pp = {self.pp:.3f}, Ppk = {self.ppk:.3f} (Ppl = {self.ppl:.3f}, Ppu = {self.ppu:.3f})\n"
+            f"expected nonconforming {self.ppm_expected:.1f} ppm, observed {self.ppm_observed:.0f} ppm"
+        )
 
 
-def capability_nonnormal(x, lsl: float | None = None, usl: float | None = None, dist: str = "auto",
-                         method: str = "percentile") -> NonNormalCapability:
+def capability_nonnormal(
+    x,
+    lsl: float | None = None,
+    usl: float | None = None,
+    dist: str = "auto",
+    method: str = "percentile",
+) -> NonNormalCapability:
     """Process performance for non-normal data. One or both specification limits may be given.
 
     ``method='percentile'`` (ISO 22514-2, Clements): fit a distribution (``dist`` = a scipy.stats name,
-    or 'auto' to choose the best of lognormal, Weibull, gamma and normal by AIC) and replace the normal
-    6-sigma spread by its 0.135 % and 99.865 % quantiles, measured from the median.
-    ``method='boxcox'``: transform data and limits with the maximum-likelihood Box-Cox lambda (positive
-    data only) and compute normal indices on the transformed scale.
-    Undefined one-sided indices are reported as nan."""
+    or ``'auto'`` to choose the best of lognormal, Weibull, gamma, and normal by AIC) and replace the
+    normal 6-sigma spread by its 0.135 % and 99.865 % quantiles, measured from the median.
+    ``method='boxcox'``: transform positive data and limits with the maximum-likelihood Box-Cox lambda
+    via ``scipy.special.boxcox`` (cancellation-free as ``lambda -> 0``) and compute normal indices on
+    the transformed scale. Undefined one-sided indices are reported as ``nan``.
+    """
     from .distributions import fit_best
 
     a = as_1d(x, "x", 10)
     if lsl is None and usl is None:
         raise ValueError("Give at least one specification limit.")
+    lsl_f = None if lsl is None else as_real_float(lsl, "lsl")
+    usl_f = None if usl is None else as_real_float(usl, "usl")
+    if lsl_f is not None and usl_f is not None and not (lsl_f < usl_f):
+        raise ValueError("Require lsl < usl.")
+
     nan = float("nan")
-    observed = 1e6 * np.mean((a < lsl if lsl is not None else False) | (a > usl if usl is not None else False))
+    below = a < lsl_f if lsl_f is not None else np.zeros(a.size, dtype=bool)
+    above = a > usl_f if usl_f is not None else np.zeros(a.size, dtype=bool)
+    observed = 1e6 * float(np.mean(below | above))
+
     if method == "percentile":
         if dist == "auto":
             best = fit_best(a, candidates=("lognorm", "weibull_min", "gamma", "norm"))[0]
@@ -335,31 +775,62 @@ def capability_nonnormal(x, lsl: float | None = None, usl: float | None = None, 
         else:
             name = dist
             d = getattr(stats, dist)
-            params = tuple(float(v) for v in (d.fit(a, floc=0) if dist in ("lognorm", "weibull_min", "gamma", "expon")
-                                             and a.min() > 0 else d.fit(a)))
+            fit_vals = (
+                d.fit(a, floc=0)
+                if dist in ("lognorm", "weibull_min", "gamma", "expon") and a.min() > 0
+                else d.fit(a)
+            )
+            params = tuple(float(v) for v in fit_vals)
         fd = getattr(stats, name)(*params)
-        tail_p = stats.norm.cdf(-3.0)                   # "0.135 %" exactly: the normal tail beyond 3 sigma
+        tail_p = stats.norm.cdf(-3.0)
         lo_q, med, hi_q = fd.ppf(tail_p), fd.ppf(0.5), fd.isf(tail_p)
-        ppu = (usl - med) / (hi_q - med) if usl is not None else nan
-        ppl = (med - lsl) / (med - lo_q) if lsl is not None else nan
-        pp = (usl - lsl) / (hi_q - lo_q) if lsl is not None and usl is not None else nan
-        tail = (fd.cdf(lsl) if lsl is not None else 0.0) + (fd.sf(usl) if usl is not None else 0.0)
-        return NonNormalCapability("percentile", a.size, name, params, float(pp), float(np.nanmin([ppl, ppu])),
-                                   float(ppl), float(ppu), float(1e6 * tail), float(observed))
+        ppu = (usl_f - med) / (hi_q - med) if usl_f is not None else nan
+        ppl = (med - lsl_f) / (med - lo_q) if lsl_f is not None else nan
+        pp = (usl_f - lsl_f) / (hi_q - lo_q) if lsl_f is not None and usl_f is not None else nan
+        tail = (fd.cdf(lsl_f) if lsl_f is not None else 0.0) + (fd.sf(usl_f) if usl_f is not None else 0.0)
+        return NonNormalCapability(
+            "percentile",
+            a.size,
+            name,
+            params,
+            float(pp),
+            float(np.nanmin([ppl, ppu])),
+            float(ppl),
+            float(ppu),
+            float(1e6 * tail),
+            float(observed),
+        )
+
     if method == "boxcox":
-        if a.min() <= 0 or (lsl is not None and lsl <= 0) or (usl is not None and usl <= 0):
+        if a.min() <= 0.0 or (lsl_f is not None and lsl_f <= 0.0) or (usl_f is not None and usl_f <= 0.0):
             raise ValueError("Box-Cox needs positive data and positive specification limits.")
-        t, lam = stats.boxcox(a)
-        tf = (lambda v: np.log(v)) if abs(lam) < 1e-12 else (lambda v: (v**lam - 1) / lam)
-        mu, sd = t.mean(), t.std(ddof=1)
-        # (v^lam - 1)/lam increases with v for every lam, so the transformed limits keep their order
-        tl, tu = (tf(lsl) if lsl is not None else None), (tf(usl) if usl is not None else None)
-        ppu = (tu - mu) / (3 * sd) if tu is not None else nan
-        ppl = (mu - tl) / (3 * sd) if tl is not None else nan
-        pp = (tu - tl) / (6 * sd) if tl is not None and tu is not None else nan
-        tail = ((stats.norm.cdf(tl, mu, sd) if tl is not None else 0.0)
-                + (stats.norm.sf(tu, mu, sd) if tu is not None else 0.0))
-        return NonNormalCapability("boxcox", a.size, "normal (transformed)", (float(mu), float(sd)), float(pp),
-                                   float(np.nanmin([ppl, ppu])), float(ppl), float(ppu), float(1e6 * tail),
-                                   float(observed), float(lam))
+        _, lam_raw = stats.boxcox(a)
+        lam = float(lam_raw)
+        t = special.boxcox(a, lam)
+        mu = float(t.mean())
+        sd = float(t.std(ddof=1))
+        if sd <= 0.0:
+            raise ValueError("Transformed sample standard deviation must be positive.")
+        tl = float(special.boxcox(lsl_f, lam)) if lsl_f is not None else None
+        tu = float(special.boxcox(usl_f, lam)) if usl_f is not None else None
+        ppu = (tu - mu) / (3.0 * sd) if tu is not None else nan
+        ppl = (mu - tl) / (3.0 * sd) if tl is not None else nan
+        pp = (tu - tl) / (6.0 * sd) if tl is not None and tu is not None else nan
+        tail = (stats.norm.cdf(tl, mu, sd) if tl is not None else 0.0) + (
+            stats.norm.sf(tu, mu, sd) if tu is not None else 0.0
+        )
+        return NonNormalCapability(
+            "boxcox",
+            a.size,
+            "normal (transformed)",
+            (mu, sd),
+            float(pp),
+            float(np.nanmin([ppl, ppu])),
+            float(ppl),
+            float(ppu),
+            float(1e6 * tail),
+            float(observed),
+            lam,
+        )
+
     raise ValueError("method must be 'percentile' or 'boxcox'.")
