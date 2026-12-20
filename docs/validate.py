@@ -843,6 +843,39 @@ def build_report() -> str:
     return "\n".join(lines) + "\n"
 
 
+def _reports_equivalent(current: str, expected: str) -> tuple[bool, str]:
+    """Compare VALIDATION.md structure and values while tolerating OS/BLAS last-digit ULP differences."""
+    cur_lines = current.splitlines()
+    exp_lines = expected.splitlines()
+    if len(cur_lines) != len(exp_lines):
+        return False, f"line count mismatch: current has {len(cur_lines)} lines, expected {len(exp_lines)}"
+    for lineno, (cur_ln, exp_ln) in enumerate(zip(cur_lines, exp_lines), start=1):
+        if cur_ln == exp_ln:
+            continue
+        cur_parts = [p.strip() for p in cur_ln.split("|")]
+        exp_parts = [p.strip() for p in exp_ln.split("|")]
+        if (
+            len(cur_parts) == 7
+            and len(exp_parts) == 7
+            and cur_parts[0] == ""
+            and cur_parts[6] == ""
+            and cur_parts[5] in ("pass", "**FAIL**")
+            and cur_parts[:3] == exp_parts[:3]
+            and cur_parts[5] == exp_parts[5]
+        ):
+            try:
+                c_cur, e_cur = float(cur_parts[3]), float(cur_parts[4])
+                c_exp, e_exp = float(exp_parts[3]), float(exp_parts[4])
+            except ValueError:
+                return False, f"line {lineno} non-numeric table value:\n  current : {cur_ln}\n  expected: {exp_ln}"
+            if np.isclose(c_cur, c_exp, rtol=1e-7, atol=1e-11, equal_nan=True) and np.isclose(
+                e_cur, e_exp, rtol=1e-7, atol=1e-11, equal_nan=True
+            ):
+                continue
+        return False, f"line {lineno} differs:\n  current : {cur_ln}\n  expected: {exp_ln}"
+    return True, ""
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate engstat against certified references.")
     parser.add_argument(
@@ -872,8 +905,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FAIL: {md_path} does not exist. Run `python docs/validate.py`.")
             return 1
         current = md_path.read_text(encoding="utf-8")
-        if current != report:
-            print(f"FAIL: {md_path} is out of date. Run `python docs/validate.py` to regenerate it.")
+        ok_doc, reason = _reports_equivalent(current, report)
+        if not ok_doc:
+            print(f"FAIL: {md_path} is out of date ({reason}). Run `python docs/validate.py` to regenerate it.")
             return 1
         print(f"OK: {passed}/{total} checks pass and VALIDATION.md is up to date.")
         return 0

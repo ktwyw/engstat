@@ -54,7 +54,7 @@ jobs:
 
           d = es.datasets.read_nist("Norris.dat")
           fit = es.regression.linear(d["x"], d["y"])
-          assert abs(fit.slope - 1.002116818) < 1e-8
+          assert abs(fit.coef[1] - 1.002116818) < 1e-8
           life = es.reliability.weibull_fit([10.0, 10.0001, 20.0, 20.0, 20.0], [True, True, False, False, False])
           assert abs(life.beta - 1.732203) < 1e-4
           print(f"Minimal core wheel OK (v{es.__version__})")
